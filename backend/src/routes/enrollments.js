@@ -5,6 +5,7 @@ const express = require('express');
 const multer = require('multer');
 const pool = require('../db/db.cjs');
 const requireAuth = require('../middleware/requireAuth');
+const { createInvoice, addSchoolCharge } = require('../db/invoices.cjs');
 
 const router = express.Router();
 const uploadDir = path.resolve(__dirname, '../..', process.env.UPLOAD_DIR || 'uploads');
@@ -13,7 +14,6 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1, fieldSize: 64 },
 }).single('file');
 const requiredDocuments = ['id_proof', 'address_proof', 'photo'];
-const gstRate = process.env.COURSE_GST_PCT || '18';
 
 function staffOnly(req, res, next) {
   if (!['office', 'owner'].includes(req.user.role)) {
@@ -110,38 +110,14 @@ router.get('/learners/:id/documents/:documentId', requireAuth, staffOnly, async 
 });
 
 async function createBill(client, enrollment, course, fee) {
-  const { rows: [invoice] } = await client.query(`
-    WITH n AS (SELECT nextval('public.invoices_id_seq') AS id)
-    INSERT INTO public.invoices (id, enrollment_id, bill_no)
-    SELECT id, $1, 'FG-' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYY') || '-' || id
-    FROM n RETURNING id`, [enrollment.id]);
-
-  await client.query(`
-    WITH price AS (
-      SELECT $3::numeric AS gross, $4::numeric AS rate
-    ), candidate AS (
-      SELECT gross, rate, floor(gross * 10000 / (100 + rate)) / 100 AS lower_base
-      FROM price
-    ), taxable AS (
-      SELECT gross, rate,
-             CASE WHEN lower_base + 0.01 + round((lower_base + 0.01) * rate / 100, 2) <= gross
-                  THEN lower_base + 0.01 ELSE lower_base END AS base
-      FROM candidate
-    ), invoice_lines AS (
-      SELECT $2::text AS description, base, rate FROM taxable
-      UNION ALL
-      SELECT 'GST-inclusive rounding adjustment', gross - base - round(base * rate / 100, 2), 0
-      FROM taxable WHERE gross > base + round(base * rate / 100, 2)
-    )
-    INSERT INTO public.invoice_items (invoice_id, category, description, base, gst_pct)
-    SELECT $1, 'course', description, base, rate FROM invoice_lines`,
-  [invoice.id, course.name, course.price, gstRate]);
+  const invoiceId = await createInvoice(client, enrollment.id);
+  await addSchoolCharge(client, invoiceId, course.name, course.price);
   if (Number(fee) > 0) {
     await client.query(`
       INSERT INTO public.invoice_items (invoice_id, category, description, base, gst_pct)
-      VALUES ($1, 'government', 'Government licence fee', $2, 0)`, [invoice.id, fee]);
+      VALUES ($1, 'government', 'Government licence fee', $2, 0)`, [invoiceId, fee]);
   }
-  const { rows } = await client.query('SELECT * FROM public.bills WHERE id=$1', [invoice.id]);
+  const { rows } = await client.query('SELECT * FROM public.bills WHERE id=$1', [invoiceId]);
   return rows[0];
 }
 

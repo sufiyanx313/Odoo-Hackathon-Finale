@@ -17,6 +17,12 @@ app.use('/api/v1', identityRouter);
 app.use('/api/v1', coursesRouter);
 app.use('/api/v1/workspace', require('./m1/workspace.cjs'));
 app.use('/api/v1', require('./routes/enrollments'));
+app.use('/api/v1', require('./routes/billing'));
+app.use('/api/v1', require('./routes/fleet'));
+app.use('/api/v1', require('./routes/instructor-leave'));
+app.use('/api/v1', require('./routes/notifications'));
+app.use('/api/v1', require('./routes/payroll'));
+app.use('/api/v1', require('./routes/reports'));
 app.use('/api/v1', require('./routes/quizzes'));
 app.use('/api/v1', require('./routes/licences'));
 app.use('/api/v1', require('./routes/rto'));
@@ -24,5 +30,6 @@ app.use('/api/v1', enquiriesRouter);
 app.use('/api/v1', trialsRouter);
 
 app.listen(port, () => {
+  require('./worker/notifier').startNotifier();
   console.log(`FirstGear backend listening on port ${port}`);
 });

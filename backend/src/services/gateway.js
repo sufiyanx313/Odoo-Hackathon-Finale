@@ -17,7 +17,7 @@ function forwardTo(upstreamPort, serviceName) {
   return (req, res) => {
     const requestId = req.get('X-Request-Id') || randomUUID();
     const headers = { 'x-request-id': requestId };
-    for (const name of ['authorization', 'content-type', 'content-length', 'content-encoding']) {
+    for (const name of ['authorization', 'content-type', 'content-length', 'content-encoding', 'idempotency-key']) {
       if (req.headers[name] !== undefined) {
         headers[name] = req.headers[name];
       }
@@ -72,7 +72,7 @@ app.get('/api/v1/health', (req, res) => {
 
 app.use(['/api/v1/auth', '/api/v1/users'], forwardTo(identityPort, 'identity'));
 app.use('/api/v1/workspace', forwardTo(erpPort, 'erp'));
-app.use(['/api/v1/courses', '/api/v1/learners', '/api/v1/enquiries', '/api/v1/availability', '/api/v1/slots', '/api/v1/enrollments', '/api/v1/quizzes', '/api/v1/attempts', '/api/v1/licence-cases', '/api/v1/tests', '/api/v1/reviews'], forwardTo(erpPort, 'erp'));
+app.use(['/api/v1/courses', '/api/v1/learners', '/api/v1/enquiries', '/api/v1/availability', '/api/v1/slots', '/api/v1/enrollments', '/api/v1/quizzes', '/api/v1/attempts', '/api/v1/licence-cases', '/api/v1/tests', '/api/v1/reviews', '/api/v1/invoices', '/api/v1/payments', '/api/v1/vehicles', '/api/v1/vehicle-events', '/api/v1/fleet', '/api/v1/instructors', '/api/v1/notifications', '/api/v1/alerts', '/api/v1/payroll', '/api/v1/reports'], forwardTo(erpPort, 'erp'));
 
 app.listen(port, () => {
   console.log(`FirstGear Gateway listening on port ${port}`);
