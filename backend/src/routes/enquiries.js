@@ -261,6 +261,7 @@ SELECT
 FROM public.enquiries e
 JOIN public.learners l ON l.id = e.learner_id
 WHERE e.lost_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM public.enrollments en WHERE en.enquiry_id = e.id)
   AND e.follow_up_at IS NOT NULL
   AND (e.follow_up_at AT TIME ZONE 'Asia/Kolkata')::date
       = (NOW() AT TIME ZONE 'Asia/Kolkata')::date
@@ -558,6 +559,12 @@ router.patch('/enquiries/:id/lost', requireStaff, async (req, res) => {
     await client.query('BEGIN');
     await client.query(SET_AUDIT_CONTEXT_QUERY, [String(req.user.id), requestId]);
 
+    await client.query('SELECT id FROM public.enquiries WHERE id=$1 FOR UPDATE', [enquiryId]);
+    const converted = await client.query('SELECT id FROM public.enrollments WHERE enquiry_id=$1', [enquiryId]);
+    if (converted.rowCount) {
+      await safeRollback(client);
+      return res.status(409).json({ error: { code: 'ALREADY_ENROLLED', message: 'Enquiry already enrolled' } });
+    }
     const updateRes = await client.query(MARK_LOST_QUERY, [enquiryId]);
     if (updateRes.rowCount === 1) {
       await client.query('COMMIT');

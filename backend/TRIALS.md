@@ -1,4 +1,4 @@
-﻿# W3: Trial Availability and Booking
+# W3: Trial Availability and Booking
 
 Use the gateway at http://localhost:4000. Both routes require an active
 office or owner bearer token. Trial bookings belong to an enquiry, have
@@ -41,6 +41,11 @@ hours and reports 422 OUTSIDE_HOURS for a trial at 05:30 IST.
 - Gateway/ERP fixture passed for staff authorization, date validation,
   availability, both durations, audit context, conflicts, closed hours,
   past starts and missing/lost enquiries.
+- Local PostgreSQL 16 acceptance passed using the ZIP's INSTALL.sql and
+  the firstgear_app role. Through the real gateway, both 45-minute car and
+  30-minute scooter trials passed availability, 201 creation, 409 collision,
+  422 outside school hours, W2 timeline, and audit_events linking the office
+  actor and request ID. The container and demo records were disposable.
 - Live acceptance: M3 confirms a future instructor shift with a compatible
   active vehicle. Office finds it through the gateway, books a trial,
   checks it appears in the learner's W2 timeline, and attempts the same
