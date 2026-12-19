@@ -11,6 +11,7 @@
     "start:gateway": "node src/services/gateway.js"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.1.0",

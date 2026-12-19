@@ -41,3 +41,21 @@ starting Compose.
 Verified through the gateway using real local Redis and fixture database rows:
 cache miss and hit, 300-second TTL, invalid entry recovery, and database fallback
 when Redis is unreachable. Live Neon connectivity timed out separately.
+
+## Neon connectivity follow-up
+
+When a local network resolves the Neon hostname but connections to PostgreSQL
+port 5432 time out, set DATABASE_TRANSPORT=neon-websocket in the ignored
+backend/.env for both Identity and ERP. Keep the existing DATABASE_URL.
+Restart both services. Leave DATABASE_TRANSPORT unset for ordinary pg
+connections, including Docker PostgreSQL. Use a compatible Node.js version
+with native WebSocket support for the optional Neon transport.
+
+Verified against the actual Neon development database as firstgear_app.
+With Redis disabled, the gateway returned four active courses and Identity
+rejected an unknown account with 401 after querying Neon. A read-only
+transaction confirmed slots.pickup_type, audit_events, bion_decisions, and
+slot insert permission. The W3 car and scooter enquiries are present.
+The positive office login and the live booking/audit write still require
+authorized demo credentials and a currently available test slot.
+The default pg transport also passed the entire local W3–W11 suite.
