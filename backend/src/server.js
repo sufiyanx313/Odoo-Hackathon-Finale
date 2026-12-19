@@ -15,6 +15,7 @@ app.get('/api/v1/health', (req, res) => {
 
 app.use('/api/v1', identityRouter);
 app.use('/api/v1', coursesRouter);
+app.use('/api/v1/workspace', require('./m1/workspace.cjs'));
 app.use('/api/v1', require('./routes/enrollments'));
 app.use('/api/v1', require('./routes/quizzes'));
 app.use('/api/v1', require('./routes/licences'));
