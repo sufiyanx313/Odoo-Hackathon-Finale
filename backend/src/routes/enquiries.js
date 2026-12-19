@@ -353,6 +353,25 @@ router.get('/learners', requireLearnerViewer, async (req, res) => {
 });
 
 // GET /api/v1/learners/:id/timeline
+// Parent discovery is scoped to the authenticated guardian account.
+router.get('/learners/linked', async (req, res) => {
+  if (req.user.role !== 'parent') {
+    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Parent access required' } });
+  }
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    const { rows } = await pool.query(`
+      SELECT l.id AS learner_id, l.full_name, g.relation
+      FROM public.guardians g JOIN public.learners l ON l.id=g.learner_id
+      WHERE g.user_id=$1
+      ORDER BY l.full_name, l.id`, [req.user.id]);
+    return res.json({ data: rows });
+  } catch (error) {
+    console.error('Linked learner lookup failed:', error.code || 'LINKED_LEARNERS_ERROR');
+    return res.status(500).json({ error: { code: 'LINKED_LEARNERS_ERROR', message: 'Failed to load linked learners' } });
+  }
+});
+
 router.get('/learners/:id/timeline', requireLearnerViewer, async (req, res) => {
   const rawId = req.params.id;
   if (!POSITIVE_INT_REGEX.test(rawId)) {

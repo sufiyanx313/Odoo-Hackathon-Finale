@@ -211,3 +211,29 @@ covered LL +29/+30 and expiry, practice vehicle, concurrent booking,
 payment warning, fail/retest/pass, history, review, notifications and
 audit. A forced review error rolled back the pass result and notification.
 W3 through W10 passed in the same run. Live Neon verification is pending.
+
+## Frontend integration fixes
+
+### GST-inclusive enrollment invoices
+
+New course invoices take the listed course price as GST-inclusive under
+the A2 demo policy. COURSE_GST_PCT defaults to 18. The invoice uses its
+database-generated tax. An explicit paise adjustment line keeps the
+inclusive price exact when the generated tax rounds across a paisa.
+Government fees remain separate. Use bill.school, government, tax, total,
+paid and outstanding from the enrollment response. For Car + Licence at
+10500.00 with a 500.00 sample government fee, the total is 11000.00.
+Existing invoices retain their recorded totals.
+
+### Find learners for a signed-in parent
+
+After parent login, use the returned bearer token with
+GET /api/v1/learners/linked. The response is
+{"data":[{"learner_id":12,"full_name":"Demo Learner","relation":"parent"}]}.
+The server looks up links for the authenticated parent. An account with
+no links receives an empty list. Select a learner ID from this list for
+GET /api/v1/learners/:id/progress or for the learner's available navigation.
+
+Both changes passed gateway checks on disposable PostgreSQL 16, including
+car and scooter totals, parent isolation and W8 navigation. Live Neon
+verification is pending.

@@ -117,8 +117,25 @@ async function createBill(client, enrollment, course, fee) {
     FROM n RETURNING id`, [enrollment.id]);
 
   await client.query(`
+    WITH price AS (
+      SELECT $3::numeric AS gross, $4::numeric AS rate
+    ), candidate AS (
+      SELECT gross, rate, floor(gross * 10000 / (100 + rate)) / 100 AS lower_base
+      FROM price
+    ), taxable AS (
+      SELECT gross, rate,
+             CASE WHEN lower_base + 0.01 + round((lower_base + 0.01) * rate / 100, 2) <= gross
+                  THEN lower_base + 0.01 ELSE lower_base END AS base
+      FROM candidate
+    ), invoice_lines AS (
+      SELECT $2::text AS description, base, rate FROM taxable
+      UNION ALL
+      SELECT 'GST-inclusive rounding adjustment', gross - base - round(base * rate / 100, 2), 0
+      FROM taxable WHERE gross > base + round(base * rate / 100, 2)
+    )
     INSERT INTO public.invoice_items (invoice_id, category, description, base, gst_pct)
-    VALUES ($1, 'course', $2, $3, $4)`, [invoice.id, course.name, course.price, gstRate]);
+    SELECT $1, 'course', description, base, rate FROM invoice_lines`,
+  [invoice.id, course.name, course.price, gstRate]);
   if (Number(fee) > 0) {
     await client.query(`
       INSERT INTO public.invoice_items (invoice_id, category, description, base, gst_pct)
