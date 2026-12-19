@@ -5,7 +5,10 @@
   "description": "FirstGear backend API server",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "start:identity": "node src/services/identity.js",
+    "start:erp": "node src/services/erp.js",
+    "start:gateway": "node src/services/gateway.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
