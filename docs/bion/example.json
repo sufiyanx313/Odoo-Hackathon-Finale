@@ -1,0 +1,606 @@
+{
+  "snapshot": {
+    "now": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "instructors": [
+      {
+        "id": 1,
+        "qualified": [
+          "car"
+        ],
+        "woman": true,
+        "active": true,
+        "shifts": [
+          [
+            "2030-01-10T06:00:00+05:30",
+            "2030-01-10T12:00:00+05:30"
+          ]
+        ],
+        "leave": [],
+        "blocks": [],
+        "ratePaise": 24000
+      },
+      {
+        "id": 2,
+        "qualified": [
+          "car"
+        ],
+        "woman": false,
+        "active": true,
+        "shifts": [
+          [
+            "2030-01-10T06:00:00+05:30",
+            "2030-01-10T12:00:00+05:30"
+          ]
+        ],
+        "leave": [],
+        "blocks": [],
+        "ratePaise": 20000
+      }
+    ],
+    "slots": [
+      {
+        "id": 52,
+        "learnerId": 100,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 53,
+        "learnerId": 101,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 54,
+        "learnerId": 102,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 55,
+        "learnerId": 103,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 56,
+        "learnerId": 104,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 57,
+        "learnerId": 105,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 58,
+        "learnerId": 106,
+        "instructorId": 1,
+        "vehicleId": 7,
+        "vehicleType": "car",
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "2": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 62,
+        "learnerId": 200,
+        "instructorId": 2,
+        "vehicleId": 8,
+        "vehicleType": "car",
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "1": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 63,
+        "learnerId": 201,
+        "instructorId": 2,
+        "vehicleId": 8,
+        "vehicleType": "car",
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "1": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      },
+      {
+        "id": 64,
+        "learnerId": 202,
+        "instructorId": 2,
+        "vehicleId": 8,
+        "vehicleType": "car",
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "teaching": true,
+        "status": "booked",
+        "kind": "road",
+        "incident": false,
+        "continuity": false,
+        "wantsWoman": false,
+        "vehicleAvailable": true,
+        "candidates": {
+          "1": {
+            "eligible": true,
+            "pickup": true
+          }
+        }
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    }
+  },
+  "analysis": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 315,
+        "taught": 0,
+        "bookedPercent": 87.5,
+        "actualPercent": null,
+        "overloaded": true,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 135,
+        "taught": 0,
+        "bookedPercent": 37.5,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    }
+  },
+  "recommendations": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "candidates": [
+      {
+        "slotId": 55,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "slotId": 56,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "slotId": 57,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "slotId": 58,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      }
+    ],
+    "blocked": [
+      {
+        "slotId": 52,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 53,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 54,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      }
+    ],
+    "message": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+  },
+  "selection": {
+    "slotId": 55,
+    "toId": 2
+  },
+  "simulation": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "slotId": 55,
+    "vehicleId": 7,
+    "fromId": 1,
+    "toId": 2,
+    "start": "2030-01-10T08:15:00+05:30",
+    "end": "2030-01-10T09:00:00+05:30",
+    "before": {
+      "minutes": [
+        315,
+        135
+      ],
+      "load": [
+        87.5,
+        37.5
+      ],
+      "gapPp": 50,
+      "costPaise": 171000,
+      "lessonPaise": 18000
+    },
+    "after": {
+      "minutes": [
+        270,
+        180
+      ],
+      "load": [
+        75,
+        50
+      ],
+      "gapPp": 25,
+      "costPaise": 168000,
+      "lessonPaise": 15000
+    },
+    "reliefPp": 25,
+    "lessonCount": 10,
+    "totalMinutes": 450,
+    "deltaPaise": -3000,
+    "warnings": [],
+    "canApply": true,
+    "reasonCode": "LOAD_RELIEF",
+    "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+  }
+}
