@@ -36,8 +36,10 @@ read('/agenda',[...staff,'learner'],(rows,user)=>rows(`
   LEFT JOIN vehicles v ON v.id=s.vehicle_id
   WHERE s.status='booked' AND s.ends_at>now() AND ($1::int IS NULL OR l.user_id=$1)
   ORDER BY s.starts_at LIMIT 250`,[user.role==='learner'?user.id:null]))
+read('/instructors',staff,rows=>rows('SELECT i.id,u.full_name FROM instructors i JOIN users u ON u.id=i.user_id WHERE u.active ORDER BY u.full_name'))
+read('/extras',staff,rows=>rows('SELECT b.slot_id,b.kind,b.price,l.full_name FROM unbilled_lessons b JOIN enrollments e ON e.id=b.enrollment_id JOIN learners l ON l.id=e.learner_id ORDER BY b.slot_id'))
 read('/bills',[...staff,'learner'],(rows,user)=>rows(`
-  SELECT b.bill_no,b.issued_at,b.due_on,b.school,b.tax,b.government,b.total,b.paid,b.outstanding,
+  SELECT b.id,b.bill_no,b.issued_at,b.due_on,b.school,b.tax,b.government,b.total,b.paid,b.outstanding,
     l.full_name,c.name AS course FROM bills b JOIN enrollments e ON e.id=b.enrollment_id
   JOIN learners l ON l.id=e.learner_id JOIN courses c ON c.id=e.course_id
   WHERE ($1::int IS NULL OR l.user_id=$1) ORDER BY b.issued_at DESC LIMIT 500`,[user.role==='learner'?user.id:null]))

@@ -1,12 +1,16 @@
 import React, {useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BrowserRouter, NavLink, Routes, Route, Navigate,Link,useLocation} from 'react-router-dom'
-import {ChartNoAxesCombined, History, ChevronDown, RotateCcw,LayoutDashboard} from 'lucide-react'
+import {ChartNoAxesCombined, History, ChevronDown, RotateCcw,Bell,LogOut} from 'lucide-react'
 import '@fontsource-variable/manrope/index.css'
 import '@fontsource-variable/ibm-plex-sans/index.css'
 import './style.css'
 import './workspace.css'
-import School,{useSchool} from './features/School'
+import School from './features/School'
+import {initial} from './portal/data'
+import {Workspace} from './portal/shared'
+import {AuthProvider,Login,Brand,useAuth,roles,pages,home,labels} from './portal/Access'
+import './portal/portal.css'
 import Studio from './features/bion/Studio'
 import Bion from './features/bion/Bion'
 import Audit from './features/audit/Audit'
@@ -17,7 +21,18 @@ const scenarios = {
   preference:'No eligible move', stale:'Stale preview', denied:'Permission denied'
 }
 function OwnerDemo({data}) {
-  const [school,setSchool]=useSchool()
+  const [school,setSchool]=useState(initial)
+  const {role,logout}=useAuth()
+  function change(message,mutate,to=['owner','office']){
+    const next=structuredClone(school)
+    const error=mutate(next)
+    if(error)return error
+    if(message){
+      next.alerts.unshift({message,to:[...new Set(to)],seen:[]})
+      next.log.unshift({action:message,actor:roles[role][0],entity:'School',id:String(next.log.length+1),request:'FG-'+(1000+next.log.length),date:'2030-01-09',time:'08:00',reason:message,field:'Status',before:'Pending',after:'Recorded'})
+    }
+    setSchool(next)
+  }
   const [drafts,update]=useState({})
   const {pathname}=useLocation()
   const shift=pathname==='/owner/bion'
@@ -48,23 +63,34 @@ function OwnerDemo({data}) {
     setNotice({id:records[0].decision,text:action==='approve'?'Shift updated.':'Declined. Schedule unchanged.'})
     setRevision(v=>v+1)
   }
-  return <>
-    <header><div className="wrap bar">
-      <Link to="/" className="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-        <rect width="36" height="36" rx="10" fill="#0b362c"/>
-        <path fill="#a2f6c2" d="M11 8H30L27 13H9ZM8 16H24L21 21H13L10 28H4Z"/>
-      </svg>FirstGear</Link>
-      <nav>
-        <Link to="/" className={!owner?'active':''}><LayoutDashboard size={17}/>School</Link>
-        <NavLink to="/owner/audit"><History size={17}/>Audit trail</NavLink>
-        {(shift||pathname==='/owner/audit')&&<NavLink to="/owner/bion"><ChartNoAxesCombined size={18}/>Shift review</NavLink>}
-      </nav>
+  if(!role)return pathname==='/'?<Login/>:<Navigate to="/" replace/>
+  const [label,user]=roles[role]
+  const parts=pathname.split('/')
+  const section=parts[2]
+  const allowed=parts[1]===role&&((parts.length===3&&[...pages(role),'inbox'].includes(section))||
+    (role==='owner'&&enabled==='true'&&['audit','bion','scale'].includes(section)))
+  if(pathname==='/')return <Navigate replace to={home(role)}/>
+  if(!allowed)return <main className="wrap"><div className="title"><h1>Access denied</h1><Link className="link" to={home(role)}>Back to dashboard</Link></div></main>
+  const unread=school.alerts.filter(a=>a.to.includes(role)&&!a.seen?.includes(role)).length
+  return <Workspace.Provider value={{s:school,role,user,change,section}}>
+    <header><div className="wrap bar topbar">
+      <Brand to={home(role)}/>
+      <span className="roleName">{label}</span>
       <div className="tools">
-        <Link to="/owner/scale/capacity" className="scaleLink"><ChartNoAxesCombined size={17}/>Scale with BION</Link>
-        <span className="avatar">RS</span>
+        {role==='owner'&&enabled==='true'&&<>
+          <Link className="auditLink" to="/owner/audit"><History size={17}/>Audit trail</Link>
+          <Link to="/owner/scale/capacity" className="scaleLink"><ChartNoAxesCombined size={17}/>Scale with BION</Link>
+        </>}
+        <Link aria-label="Inbox" title="Inbox" className="inboxButton" to={'/'+role+'/inbox'}><Bell size={19}/>{unread>0&&<i/>}</Link>
+        <span className="avatar" title={user}>{user.split(' ').map(x=>x[0])}</span>
+        <button className="logout" onClick={logout} aria-label="Switch role" title="Switch role"><LogOut size={18}/>Switch role</button>
       </div>
     </div></header>
-    <main className="wrap">
+    <main className="wrap school">
+      <div className="schoolnav">
+        {pages(role).map(k=><NavLink key={k} to={'/'+role+'/'+k}>{labels[k]}</NavLink>)}
+        {role==='owner'&&enabled==='true'&&<NavLink to="/owner/bion">Shift review</NavLink>}
+      </div>
       {(shift||pathname==='/owner/audit'||(owner&&scenario==='denied'))&&<div className="shiftActions">
         <Link className="link" to="/owner/scale/workload">Custom workload</Link>
         <label className="scenario">Shift options <ChevronDown size={14}/>
@@ -74,21 +100,22 @@ function OwnerDemo({data}) {
         </label>
         <button className="icon" aria-label="Reset demo" title="Reset demo" onClick={()=>reset('standard')}><RotateCcw size={16}/></button>
       </div>}
-      {scenario==='denied' && owner ? <section className="panel"><h1>Access denied</h1>Only the school owner can view BION and audit history.</section> :
+      {scenario==='denied' && owner && ['bion','audit','scale'].includes(section) ? <section className="panel"><h1>Access denied</h1>Only the school owner can view BION and audit history.</section> :
       <Routes>
-        <Route path="/" element={<School school={school} setSchool={setSchool}/>}/>
-        <Route path="/school/:section" element={<School key={pathname} school={school} setSchool={setSchool}/>}/>
+        <Route path="/:role/:section" element={<School key={pathname}/>}/>
         <Route path="/owner/scale/:model" element={<Studio drafts={drafts} update={update} school={school}/>}/>
         <Route path="/owner/bion" element={<Bion key={revision} state={applied?data['applied'+applied.slotId]:state} applied={applied} notice={notice} decide={decide}/>}/>
-        <Route path="/owner/audit" element={<Audit key={scenario} events={events}/>}/>
+        <Route path="/owner/audit" element={<Audit key={scenario} events={[...school.log,...events]}/>}/>
         <Route path="*" element={<Navigate replace to="/"/>}/>
       </Routes>}
     </main>
-  </>
+  </Workspace.Provider>
 }
 const root = createRoot(document.getElementById('root'))
 const enabled = import.meta.env.VITE_BION_ENABLED ?? import.meta.env.DEV.toString()
-const demo = import.meta.env.VITE_USE_FIXTURES ?? import.meta.env.DEV.toString()
-if(enabled==='true' && demo==='true') {
-  import('./fixtures/bion.json').then(({default:data})=>root.render(<BrowserRouter><OwnerDemo data={data}/></BrowserRouter>))
-} else root.render(<main>BION demo disabled. The owner API is not connected.</main>)
+const demo = import.meta.env.VITE_USE_FIXTURES
+if(demo==='true') {
+  import('./fixtures/bion.json').then(({default:data})=>root.render(<BrowserRouter><AuthProvider><OwnerDemo data={data}/></AuthProvider></BrowserRouter>))
+} else {
+  import('./live/Live').then(({default:Live})=>root.render(<BrowserRouter><AuthProvider><Live/></AuthProvider></BrowserRouter>))
+}

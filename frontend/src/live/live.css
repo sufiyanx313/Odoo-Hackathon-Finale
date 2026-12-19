@@ -1,0 +1,125 @@
+.accountLogin .loginBox form{max-width:405px}
+.accountLogin form>label{display:block;font-weight:550;font-size:14px;margin-top:24px}
+.accountLogin .loginBox input{position:static;opacity:1;cursor:text;padding:14px 15px;border-radius:11px;margin:8px 0 0;font-weight:450;font-size:16px;height:auto}
+.accountLogin .loginBox label:focus-within{outline:none}
+.accountLogin .loginBox form>.primary{margin-top:28px}
+.secret{position:relative;display:block}
+.secret button{position:absolute;right:0;top:0;height:100%;padding:0 15px}
+.accountLogin .loginBox .secret input{padding-right:50px}
+.liveBar .profile,.quick,.identity,.refresh,.jump,.seg,.live .badge,.success,.toast,.pager,.live .badges,.live .seg button,.live .signOut{display:flex;align-items:center;gap:10px}
+.liveBar .profile{font-size:14px;font-weight:550}
+.liveBar .profile .avatar,.live .identity .avatar{display:grid}
+.liveBar .profile{min-height:36px;min-width:34px}
+.live .schoolnav{overflow:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.live progress{appearance:none;border-radius:9px;overflow:hidden;background:#e2ede7}
+.live progress::-webkit-progress-bar{background:#e2ede7}
+.live progress::-webkit-progress-value{border-radius:9px;background:#087459}
+.live .metricBar{margin:21px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px;font-variant-numeric:tabular-nums}
+.metricBar>div{width:100%;height:8px;overflow:hidden;border-radius:6px;background:#e6eeea}
+.metricBar i{display:block;background:#118164;height:100%;border-radius:6px;animation:grow .4s ease-out}
+.metricBar.warn i{background:#bb6339}
+.live .scenarioMode{margin:16px 0 12px}
+.live .calc input[readonly]{background:#f0f7f3;color:#0d4f3f}
+.liveBar i,.live i{font-style:normal}
+.quick,.refresh{font-size:14px;padding:9px 12px;background:#f7f9f8;border:1px solid var(--line);border-radius:10px;color:#476159}
+.quick kbd{font-size:11px;color:#63776e;margin-left:17px}
+.refresh:hover,.quick:hover,.jump:hover,.jump[aria-pressed=true]{background:#eaf5ef}
+.refresh svg{animation:spin .55s}
+@keyframes spin{from{transform:rotate(-180deg)}}
+.liveBar .avatar,.identity .avatar{background:#123e35;color:#d5fce9}
+.identity{padding:16px 0 24px;gap:16px}
+.identity .avatar{width:52px;height:52px;font-size:18px}
+.live small,.identity small,.live .price{display:block}
+.live small,.identity small,.live .journal p,.historyList p{color:var(--muted);font-weight:430}
+.live .liveHero .kicker{display:flex;align-items:center;gap:9px}
+.live .liveHero p,.live .liveHero h2{position:relative;max-width:65%}
+.live .liveHero a{background:#dcf9e9;color:#103f34;padding:10px 16px;border-radius:9px}
+.live .liveHero a:hover{transform:translateY(-2px);background:white}
+.live .signOut{margin-top:22px}
+.live .jump{width:100%;text-align:left;padding:17px 22px;gap:14px;border-top:1px solid #ebefed;overflow-wrap:anywhere}
+.live .jump i{width:39px;height:39px;border-radius:13px;background:#e6f5ee;color:#135c47;display:grid;place-items:center;flex:none;font-size:14px;font-weight:600}
+.jump span:first-of-type,.jump svg:last-child{margin-right:auto}
+.jump>svg:last-child{margin-right:0;margin-left:auto;color:#648076}
+.jump small{font-size:13px}
+.jump b,.name{font-weight:600}
+.live .name{text-align:left;color:var(--accent)}
+.live .price{font:750 25px var(--display);letter-spacing:-.04em;margin-bottom:8px}
+.live .badges{flex-wrap:wrap;margin:14px 0}
+.live .badge,.badges span{background:#ebf4ef;color:#185340;border-radius:7px;padding:5px 10px;font-size:13px}
+.live .peopleGrid{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.9fr);gap:18px;align-items:start}
+.live .desk{align-items:start}
+.live .desk.courses{align-items:stretch}
+.live .seg{background:#e6ede9;border-radius:10px;padding:4px;width:fit-content;gap:1px}
+.live .seg button{padding:7px 14px;border-radius:7px;font-size:14px;font-weight:520}
+.live .seg button[aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 3px #15251b14}
+.live .item,.journal{padding:16px 22px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.historyList .item{border-left:2px solid #9acbb9;margin:0 20px;position:relative}
+.historyList .item:before{content:'';width:10px;height:10px;background:var(--accent);border-radius:50%;position:absolute;top:22px;left:-6px;outline:4px solid white}
+.historyList .item p{font-size:14px;margin-top:5px}
+.live .week{display:flex;justify-content:space-between;align-items:end;padding:10px 24px 22px;text-align:center}
+.week i{display:block;width:clamp(17px,3vw,40px);margin:6px 0;background:#1b785f;border-radius:6px 6px 2px 2px;transform-origin:bottom;animation:grow .5s ease-out}
+@keyframes grow{from{transform:scaleY(.05)}}
+.fault,.success{border-radius:10px;margin:14px 0;padding:14px 16px;font-size:14px;overflow-wrap:anywhere}
+.fault{background:#fff2e8;color:#904620}
+.success{background:#dff2e8;color:var(--accent);justify-content:space-between;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:#103e33;color:white;box-shadow:0 10px 34px #102e281f;z-index:5;width:max-content;max-width:92vw}
+.pager{padding:16px 22px;justify-content:flex-end;gap:20px}
+.live button:disabled{opacity:.49}
+.pager button{font-weight:560;color:var(--accent)}
+.live dialog fieldset{min-width:0}
+.live dialog fieldset>label{display:block;margin:12px 0}
+.live dialog fieldset>label.check{display:flex}
+.live .courseProgress .line{padding:15px 0 0;flex-wrap:wrap}
+.live .progressArea .journal{padding:18px 0}
+.live .journal summary{justify-content:space-between}
+.live .journal[open] summary svg{transform:rotate(90deg)}
+.live .progressArea>h2{margin:22px 0}
+.live .trend{background:#f0f7f3;padding:17px;border-radius:12px;margin-bottom:18px}
+.live .trend>div{display:flex;align-items:end;gap:5px;margin-top:18px}
+.live .trend i{width:min(36px,9%);display:grid;place-items:center;font-size:11px;line-height:1;color:white;background:#11745a;border-radius:4px 4px 0 0}
+.live .quiz button[aria-pressed=true],.live .times button[aria-pressed=true]{background:#105943;color:white}
+.quizSide{position:sticky;top:20px}
+.quizSide .primary{margin-top:16px}
+.compact .live td,.compact .live th{padding-block:9px}
+.still *, .still *:before,.still *:after{animation:none!important;transition:none!important}
+.skeleton{display:grid;gap:12px;padding:20px}
+.skeleton i{height:14px;background:linear-gradient(100deg,#abcaba25 20%,#aecbb958 50%,#abcaba25 80%);background-size:220% 100%;border-radius:6px;animation:sheen 1.25s ease-in-out infinite}
+.skeleton i:last-child{width:64%}
+@keyframes sheen{to{background-position:-220% 0}}
+@media(max-width:850px){
+.liveBar .tools .quick span,.quick kbd,.liveBar .profile span,.profile>svg{display:none}
+.liveBar .tools .quick{background:none;border:0;padding:8px}
+.live .peopleGrid{grid-template-columns:minmax(0,1fr)}
+.liveBar.topbar:has(.scaleLink) .brand{width:auto}
+.liveBar .tools{display:flex;margin-left:auto}
+.liveBar .scaleLink{order:initial}
+.live .jump{padding:15px;gap:9px}
+.accountLogin .loginBox{padding:25px 5%}
+.accountLogin .loginBox form>label{margin-top:15px}
+}
+@media(max-width:620px){
+.liveBar .tools{display:contents}
+.liveBar.topbar:has(.scaleLink) .brand{width:calc(100% - 135px)}
+.liveBar .scaleLink{order:5}
+.live .liveHero h2,.live .liveHero p{max-width:88%}
+.live .liveHero .mapArt{opacity:.55}
+.live .rowControls input[type=search]{width:100%}
+.live .rowControls input[type=date]{max-width:155px}
+.live .schoolhead .kicker{font-size:10px}
+.live .marks{gap:5px}
+.live .marks span{width:100px}
+.quizSide{position:static}
+.live .sheet .line{flex-wrap:wrap}
+.live .seg button{padding-inline:10px}
+.accountLogin .loginBox h1{margin:8px 0}
+.accountLogin.entryPage{grid-template-rows:clamp(225px,70vw,335px) 1fr}
+}
+@media(prefers-reduced-motion:reduce){.live *{animation:none!important}}
+.accountLogin .loginBox form{max-width:465px}
+.accountLogin .loginBox .loginRoles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:23px 0 14px}
+.accountLogin .loginBox .loginRoles label{display:flex;flex-direction:column;min-height:71px;justify-content:center;gap:5px;font-size:13px;padding:8px;text-align:center}
+.accountLogin .loginBox .loginRoles input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.accountLogin .loginBox .loginRoles label:has(:focus-visible){outline:2px solid #087258}
+.accountLogin .authToggle{margin:20px auto 0}
+.accountLogin .loginBox form>label{margin-top:16px}
+@media(max-width:680px){.accountLogin.entryPage{grid-template-rows:clamp(135px,44vw,200px) 1fr}.accountLogin .poster .road{object-position:center 75%}.accountLogin .loginBox .loginRoles label{font-size:12px;padding:5px;min-height:64px}.accountLogin .loginBox h1{font-size:30px}}

@@ -1,6 +1,9 @@
-import {useEffect,useState} from 'react'
-import {NavLink, Link, useParams, Navigate} from 'react-router-dom'
+import {useAuth} from '../../portal/Access'
+import {useEffect,useState,useRef} from 'react'
+import {NavLink, Link, useParams, useNavigate, Navigate} from 'react-router-dom'
 import {ArrowUpRight,RotateCcw,CalendarClock,TrendingUp,Car,UserRoundPlus,ReceiptText,GraduationCap,Tag,UsersRound,ChevronRight} from 'lucide-react'
+import Scanning from './Scanning'
+import './studio.css'
 
 const fee=['fee','Course fee (₹)',7500,1]
 const models={
@@ -32,7 +35,7 @@ const models={
 const format=n=>(n<0?'−':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2})
 const defaults=fields=>Object.fromEntries(fields.map(([k,,n])=>[k,n]))
 const names=['Aarav','Kabir']
-function Workload({data}){
+function Workload({data,people:names,live}){
   const [index,choose]=useState(0)
   const move=data.candidates[index]
   return <>
@@ -42,10 +45,10 @@ function Workload({data}){
       <p>{move?'Move the '+move.start.slice(11,16)+' lesson from '+names[move.fromId-1]+' to '+names[move.toId-1]+'.':data.rows.some(r=>r.overloaded)?data.blocked.find(b=>b.code==='LOW_RELIEF'||b.code==='NEW_OVERLOAD')?.reason??data.message:data.message}</p>
     </div>
     <div className="readout">
-      {move&&<label>Lesson<select className="field" value={index} onChange={e=>choose(+e.target.value)}>{data.candidates.map((m,i)=><option value={i} key={m.slotId}>{m.start.slice(11,16)} – {m.end.slice(11,16)} · Car 0{m.vehicleId}</option>)}</select></label>}
+      {move&&<label>Lesson<select className="field" value={index} onChange={e=>choose(+e.target.value)}>{data.candidates.map((m,i)=><option value={i} key={m.slotId}>{m.start.slice(11,16)} – {m.end.slice(11,16)} · {live?'Scenario car ':'Car 0'}{m.vehicleId}</option>)}</select></label>}
       {data.rows.map((r,i)=><div key={i}><span>{names[i]} · load</span><b>{r.bookedPercent}% {move?'→ '+move.after.load[r.instructorId===move.fromId?0:1]+'%':''}</b></div>)}
       {move&&<div><span>Estimated teaching cost</span><b>{format(move.before.costPaise/100)} → {format(move.after.costPaise/100)}</b></div>}
-      <Link className="link" to="/owner/bion">Review the original shift <ArrowUpRight size={16}/></Link>
+      {!live&&<Link className="link" to="/owner/bion">Review the original shift <ArrowUpRight size={16}/></Link>}
     </div>
   </>
 }
@@ -68,53 +71,104 @@ function Impact({data}){
   </>
 }
 
-export default function Studio({drafts,update,school}){
+export default function Studio({drafts,update,school,live}){
   const {model}=useParams()
   if(!Object.hasOwn(models,model))return <Navigate to="/owner/scale/capacity" replace/>
   return <>
-    <div className="title studioTitle"><h1>Scale with BION</h1><Link className="link" to="/owner/bion">Shift decisions <ArrowUpRight size={16}/></Link></div>
+    <div className="title studioTitle"><h1>Scale with <strong>BION</strong></h1>{live?<button className="link" disabled={live.pending} onClick={live.retry}><RotateCcw size={15}/>Refresh data</button>:<Link className="link" to="/owner/bion">Shift decisions <ArrowUpRight size={16}/></Link>}</div>
     <div className="studio">
       <aside>
+        <div className="kicker">Scenarios</div>
         {Object.entries(models).map(([key,[name,Icon]])=><NavLink key={key} to={'/owner/scale/'+key}><Icon size={18}/>{name}<ChevronRight size={15}/></NavLink>)}
       </aside>
-      <Calculator key={model} model={model} school={school} values={drafts[model]??defaults(models[model][4])} set={values=>update({...drafts,[model]:values})}/>
+      {live&&!live.data&&!live.error?<div className="skeleton" role="status" aria-label="Loading school data"><i/><i/><i/></div>:
+        <Calculator key={model+JSON.stringify(live?.data?.[model])} model={model} school={school} live={live} draft={drafts[model]} set={values=>update({...drafts,[model]:values})}/>}
+
     </div>
   </>
 }
-function Calculator({model,values,set,school}){
-  const dues=school.people.reduce((sum,p)=>sum+p.due,0)
-  const [,,title,sub,fields,formula]=models[model]
+function Calculator({model,draft,set,school,live}){
+  const {api}=useAuth()
+  const navigate=useNavigate()
+  const dues=school?.people.reduce((sum,p)=>sum+p.due,0)
+  const [name,Icon,originalTitle,sub,originalFields,formula]=models[model]
+  const suggestion=live?.data?.[model]
+  const lbl=suggestion?.labels||{}
+  const title=live&&model==='fleet'?'Review vehicle costs':live&&model==='capacity'?'Find spare course places':originalTitle
+  const people=live?[lbl.a||'Instructor A',lbl.b||'Instructor B']:names
+  const fields=originalFields.map(([k,label,...spec])=>[k,model==='workload'?label.replace('Aarav',people[0]).replace('Kabir',people[1]):lbl[k]||label,...spec])
+  const initial=live?Object.fromEntries(fields.map(([k])=>[k,suggestion?.values[k]??''])):defaults(fields)
+  const [manual,toggle]=useState(!live||!suggestion)
+  const values=manual?(draft||initial):initial
   const [result,save]=useState(null)
-  const [retry,reload]=useState(0)
+  const [submitted,submit]=useState(null)
+  const panel=useRef(null)
+  const running=submitted!==null&&!result
+  function edit(next){
+    submit(null)
+    save(null)
+    set(next)
+  }
+  function analyse(){
+    if(invalid||running)return
+    save(null)
+    submit({body})
+    if(window.matchMedia('(max-width:680px)').matches)panel.current.scrollIntoView({block:'nearest'})
+  }
   const invalid=fields.find(([k,,,min=0,max=1000000])=>values[k]===''||!Number.isSafeInteger(+values[k])||+values[k]<min||+values[k]>max)
-  const body=JSON.stringify({key:model,values:Object.fromEntries(fields.map(([k])=>[k,+values[k]]))})
+  const body=JSON.stringify({key:model,thirdSkill:lbl.hill,values:Object.fromEntries(fields.map(([k])=>[k,+values[k]]))})
   useEffect(()=>{
-    if(invalid)return
+    if(!submitted)return
     const controller=new AbortController()
-    const timer=setTimeout(async()=>{
+    const started=performance.now()
+    let reveal
+    async function calculate(){
       try{
-        const response=await fetch('/__studio',{method:'POST',body,signal:controller.signal,headers:{'Content-Type':'application/json'}})
-        if(!response.ok)throw Error()
-        const data=await response.json()
-        if(!controller.signal.aborted)save({body,data})
-      }catch{if(!controller.signal.aborted)save({body,error:true})}
-    },100)
-    return ()=>{clearTimeout(timer);controller.abort()}
-  },[body,invalid,retry])
+        let data
+        if(live)data=await api.post('/workspace/simulate',JSON.parse(submitted.body),{signal:controller.signal})
+        else {
+          const response=await fetch('/__studio',{method:'POST',body:submitted.body,signal:controller.signal,headers:{'Content-Type':'application/json'}})
+          if(!response.ok)throw Error()
+          data=await response.json()
+        }
+        if(controller.signal.aborted)return
+        const remaining=Math.max(0,2000-(performance.now()-started))
+        reveal=setTimeout(()=>save({data}),remaining)
+      }catch{if(!controller.signal.aborted)save({error:true})}
+    }
+    calculate()
+    return ()=>{clearTimeout(reveal);controller.abort()}
+  },[submitted])
   return <>
     <section className="calc">
-      <div className="line"><h2>{title}</h2><button className="link" onClick={()=>set(defaults(fields))}><RotateCcw size={15}/>Reset</button></div>
-      <p>{sub}</p>
+      <div className="line">
+        <div className="kicker"><Icon size={16}/>{name}</div>
+        <label className="mobileModel">
+          <Icon size={17}/>
+          <select aria-label="Scenario" value={model} onChange={e=>navigate('/owner/scale/'+e.target.value)}>
+            {Object.entries(models).map(([id,[label]])=><option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        {manual&&<button className="link" onClick={()=>edit(initial)}><RotateCcw size={15}/>Reset</button>}
+      </div>
+      <h2>{title}</h2>
+      {live?<><div className="seg scenarioMode">{['Suggested','Manual simulation'].map((v,i)=><button key={v} aria-pressed={manual===!!i} disabled={!i&&!suggestion} onClick={()=>{submit(null);save(null);toggle(!!i)}}>{v}</button>)}</div>
+        <p>{manual?sub:suggestion?.basis}</p>
+        {live.error&&<p role="alert">{live.error}</p>}</>:<p>{sub}</p>}
       <div className="inputs">{fields.map(([key,label,,min=0,max=1000000])=><label key={key}>{label}
-        <input type="number" inputMode="numeric" required value={values[key]} min={min} max={max} onChange={e=>set({...values,[key]:e.target.value})}/>
+        <input type="number" inputMode="numeric" required readOnly={!manual} placeholder="—" value={values[key]} min={min} max={max} onChange={e=>edit({...values,[key]:e.target.value})}/>
       </label>)}</div>
-      {model==='leakage'&&<button className="link" onClick={()=>set({...values,dues})}>Use school balance · {format(dues)}</button>}
+      {!live&&model==='leakage'&&<button className="link" onClick={()=>edit({...values,dues})}>Use school balance · {format(dues)}</button>}
+      <button className="primary analyse" onClick={analyse} disabled={!!invalid||running}>
+        {running?'Analysing…':'Analyse'}{!running&&<ChevronRight size={17}/>}
+      </button>
       <details className="math"><summary>How it works</summary><p>{formula}</p></details>
     </section>
-    <section aria-live="polite" className="impact">
-      {invalid?<p role="alert">{invalid[1]} needs a whole number from {invalid[3]??0} to {invalid[4]??1000000}.</p>:
-        result?.body!==body?<p>Calculating…</p>:result.error?<button className="secondary" onClick={()=>reload(retry+1)}>Retry calculation</button>:
-        model==='workload'?<Workload key={body} data={result.data}/>:<Impact data={result.data}/>}
+    <section ref={panel} aria-live="polite" className="impact">
+      {invalid&&!manual?<div className="awaiting">More data needed for {invalid[1]}.<button className="link" onClick={()=>toggle(true)}>Enter manually</button></div>:invalid?<p role="alert">{invalid[1]} needs a whole number from {invalid[3]??0} to {invalid[4]??1000000}.</p>:
+        running?<Scanning model={model}/>:!result?<div className="awaiting"><Icon size={35} strokeWidth={1.4}/>Scenario preview</div>:
+        result.error?<p role="alert">Calculation failed. Select Analyse to retry.</p>:
+        model==='workload'?<Workload live={live} people={people} key={body} data={result.data}/>:<Impact data={result.data}/>}
     </section>
   </>
 }

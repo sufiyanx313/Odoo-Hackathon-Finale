@@ -2,7 +2,8 @@ import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import studio from './studio.cjs'
-export default defineConfig({plugins:[react(),tailwindcss(),{
+const proxy={'/api':{target:'http://127.0.0.1:4000',changeOrigin:true}}
+export default defineConfig({server:{proxy},preview:{proxy},plugins:[react(),tailwindcss(),{
   name:'firstgear-scenario-preview',
   configureServer:studio.install,
   configurePreviewServer:studio.install,

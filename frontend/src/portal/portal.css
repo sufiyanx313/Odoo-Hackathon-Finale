@@ -1,0 +1,139 @@
+.entryPage{display:grid;grid-template-columns:1.05fr 1fr;min-height:100svh;padding:16px;background:#fafbf8}
+.poster{position:relative;overflow:hidden;border-radius:22px;isolation:isolate;background:#17443d}
+.road{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.posterTop{display:flex;justify-content:space-between;align-items:center;padding:35px;color:white}
+.posterTop span,.logout,.auditLink,.inlineActions,.rowControls,.balance,.check,.marks,.loginBox fieldset label,.roleName,.topbar{display:flex;align-items:center;gap:10px}
+.posterTop .brand{font-size:26px}
+.posterTop .brand img{box-shadow:0 0 0 1px #ffffff60;border-radius:11px}
+.posterTop span{font-size:15px;gap:5px}
+.ride{animation:ride 3s ease-in-out infinite alternate}
+.cloud{animation:drift 22s ease-in-out infinite alternate}
+@keyframes ride{to{transform:translate(-3px,-4px) rotate(.7deg)}}
+@keyframes drift{to{transform:translateX(55px)}}
+.loginBox{display:grid;place-items:center;padding:45px 7%}
+.loginBox form{width:min(100%,460px);animation:enter .4s ease-out}
+.loginBox h1{font-size:clamp(36px,3.7vw,54px);letter-spacing:-.058em;margin:14px 0 7px}
+.loginBox p{font-size:17px}
+.loginBox .kicker{color:#087258;letter-spacing:.14em}
+.loginBox fieldset{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:38px 0 28px}
+.loginBox fieldset label{background:#fff;cursor:pointer;min-height:80px;position:relative;padding:17px;border-radius:13px;border:1px solid #dce4de;font-weight:560;transition:background .2s,border-color .2s,transform .2s}
+.loginBox fieldset label:hover{border-color:#55a68e;transform:translateY(-2px)}
+.loginBox fieldset label.chosenRole{background:#e1f2e9;color:#065841;border-color:#117358;box-shadow:inset 0 0 0 .5px #117358}
+.loginBox input{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;margin:0;opacity:0}
+.loginBox label:focus-within{outline:2px solid #267c68;outline-offset:3px}
+.loginBox label i{border:1px solid #c3d2ca;width:16px;height:16px;border-radius:50%;margin-left:auto;flex:none}
+.loginBox .chosenRole i{border:5px solid #09664e;background:white}
+.loginBox label svg{color:#346c5e;flex:none}
+.loginBox .primary{padding:17px;font-size:16px;gap:14px}
+.loginBox .primary svg{transition:transform .2s}
+.loginBox .primary:hover svg{transform:translateX(5px)}
+.topbar{gap:20px}
+.roleName{font-size:14px;color:var(--muted);padding:3px 18px;border-left:1px solid var(--line)}
+.inboxButton{position:relative;padding:8px}
+.inboxButton i{position:absolute;right:6px;top:5px;width:9px;height:9px;border-radius:50%;background:#da793b;border:1px solid white}
+.logout,.auditLink{font-size:14px;font-weight:510;color:#425e55;gap:6px}
+.logout:hover,.auditLink:hover{color:#097357}
+.schoolnav{gap:25px;flex-wrap:wrap}
+.schoolnav a{white-space:nowrap}
+.portal{animation:enter .26s ease}
+@keyframes enter{from{opacity:0;transform:translateY(5px)}}
+.flow{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.inside{padding:0 24px 21px}
+.sheet small{display:block;font-weight:420}
+.rowControls,.balance{flex-wrap:wrap;gap:14px}
+.balance{padding:0 24px 20px}
+.rowControls{margin:15px 0}
+.flow>.rowControls{margin:0}
+.rowControls>*{width:auto;margin:0}
+.rowControls .primary,.rowControls .secondary{width:auto;padding:10px 16px}
+.rowControls .primary{margin-left:auto}
+.rowControls input,.rowControls select{margin-top:0;width:auto}
+.rowControls label{display:flex;gap:12px;align-items:center}
+.rowControls input[type=search]{width:min(100%,330px)}
+.inlineActions{gap:15px}
+dialog.wideDialog{width:min(680px,94vw)}
+.school dialog{max-height:90svh;overflow:auto}
+.school dialog form>.line{margin-bottom:18px}
+.school dialog form>.primary{margin-top:20px}
+.school dialog .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}
+.school dialog .fields label{min-width:0;margin:0}
+.school dialog .check{display:flex}
+.check input{width:auto;accent-color:#116447;margin:0}
+.times{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.times button{background:#edf5f1;color:#185446;padding:6px 11px;border-radius:7px;font-size:14px}
+.times button[aria-pressed=true]{background:var(--accent);color:white}
+.bill>.line{padding:9px 0;border-bottom:1px solid var(--line);color:#536b61}
+.bill>.line:last-child{border-bottom:0}
+.bill>.line b{font-variant-numeric:tabular-nums}
+.school canvas{width:100%;height:auto;background:#f8fbf9;border:1px dashed #9cb8ab;border-radius:9px;touch-action:none;margin-top:8px}
+.portal progress{width:100%;margin:18px 0 10px;accent-color:#0b7454;height:13px}
+.marks{margin-top:19px;max-width:560px}
+.marks span{width:145px}
+.marks i{background:#e8efeb;flex:1;height:9px;border-radius:2px}
+.marks .hit{background:#189775}
+.timeline p{padding:11px 16px;border-left:2px solid #97bbaa;overflow-wrap:anywhere}
+.timeline .read{opacity:.65;border-color:var(--line)}
+.quiz{padding:28px;max-width:730px}
+.quiz h2,.quiz p{margin:15px 0}
+.quiz .secondary{margin:10px 0;width:100%;justify-content:start}
+.quiz .primary{margin-top:20px}
+.warn{color:#9a4f1d}
+.chartArea{padding:10px;min-width:0}
+.desk.courses{grid-template-columns:repeat(2,minmax(0,1fr))}
+.school .portal .figures strong{font-size:clamp(20px,2vw,28px)}
+@media(max-width:1050px){
+  .loginBox fieldset label{font-size:14px;gap:8px;padding:13px}
+  .loginBox{padding:35px 5%}
+  .schoolnav{gap:14px}
+  .posterTop{padding:24px}
+  .roleName{padding:0 10px}
+}
+@media(max-width:850px){
+  .entryPage{grid-template-columns:1fr;grid-template-rows:clamp(300px,78vw,435px) 1fr;padding:10px}
+  .poster{border-radius:16px}
+  .road{height:100%;top:0}
+  .roadCar{transform:translate(474px,685px) rotate(-3deg) scale(.61)}
+  .posterTop{background:linear-gradient(#103e3cc4,transparent)}
+  .loginBox{padding:26px 5%}
+  .loginBox fieldset{margin:23px 0;gap:10px}
+  .loginBox fieldset label{min-height:62px}
+  .topbar{padding:12px 0;gap:10px}
+  .topbar .tools{gap:7px}
+  .schoolnav{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:20px}
+  .schoolnav a{padding:13px 0}
+  .roleName{display:none}
+}
+@media(max-width:680px){
+  .entryPage{grid-template-rows:clamp(260px,80vw,420px) 1fr}
+  .posterTop{padding:14px}
+  .posterTop .brand{font-size:19px}
+  .posterTop .brand img{width:27px;height:27px}
+  .posterTop span{font-size:13px}
+  .loginBox h1{font-size:32px;margin-top:8px}
+  .loginBox p{font-size:15px}
+  .loginBox .kicker{font-size:10px}
+  .loginBox fieldset label{min-height:60px;font-size:13px;gap:6px;padding:10px}
+  .loginBox fieldset svg{width:18px}
+  .loginBox fieldset label i{width:13px;height:13px}
+  .loginBox .primary{padding:13px}
+  .topbar{gap:5px}
+  .topbar .tools{display:contents}
+  .topbar .brand{margin-right:auto}
+  .logout,.auditLink{font-size:0;gap:0;padding:9px}
+  .scaleLink{order:5;margin:4px 0 0 auto}
+  .auditLink{order:4;margin-right:0}
+  .topbar:has(.scaleLink) .brand{width:calc(100% - 98px)}
+  .auditLink{font-size:13px;gap:6px}
+  .school dialog .fields,.desk.courses{grid-template-columns:1fr}
+  .inside,.balance{padding:0 15px 18px}
+  .school dialog{padding:18px}
+  .rowControls{gap:8px}
+  .rowControls .primary,.rowControls .secondary{padding:10px;font-size:14px}
+  .rowControls input,.rowControls select{min-width:0}
+  .marks{gap:6px}
+  .marks span{width:106px;font-size:13px}
+  .morning p{max-width:62%}
+  .morning h2{max-width:80%;overflow-wrap:anywhere}
+  .sheet .scroll{overflow:auto}
+}
+@media(prefers-reduced-motion:reduce){.portal,.ride,.cloud,.loginBox form{animation:none}}

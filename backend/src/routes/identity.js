@@ -17,6 +17,27 @@ RETURNING id, full_name, phone, role, active;
 
 const INVALID_CREDENTIALS = { error: { message: 'Invalid phone or password' } };
 
+// Self-service creates a fresh learner only. Never claim existing records by phone.
+router.post('/auth/signup',async(req,res)=>{
+  const {full_name,phone,password,role}=req.body||{}
+  res.set('Cache-Control','no-store')
+  if((role && role!=='learner') || typeof full_name!=='string'||!full_name.trim()||full_name.length>100||
+    typeof phone!=='string'||!/^\d{10}$/.test(phone)||!validPassword(password)||password.length<10)
+    return res.status(400).json({error:{message:'Provide a name, 10-digit phone and a password of at least 10 characters (maximum 72 bytes).'}})
+  try{
+    const hash=await hashPassword(password)
+    await pool.query(`WITH account AS (
+      INSERT INTO users(full_name,phone,password_hash,role) VALUES($1,$2,$3,'learner')
+      RETURNING id,full_name,phone)
+      INSERT INTO learners(user_id,full_name,phone) SELECT id,full_name,phone FROM account`,
+      [full_name.trim(),phone,hash])
+    return res.status(201).json({data:{created:true}})
+  }catch(e){
+    if(e.code==='23505')return res.status(409).json({error:{message:'This number already has an account. Sign in instead.'}})
+    return res.status(503).json({error:{message:'Could not create your account. Please retry.'}})
+  }
+})
+
 // POST /api/v1/auth/login
 router.post('/auth/login', async (req, res) => {
   const { phone, password } = req.body || {};

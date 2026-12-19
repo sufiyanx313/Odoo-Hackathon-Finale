@@ -13,7 +13,7 @@ const models = {
     const extra = bounded(demand,seats)
     return change('Potential course billings',0,extra*fee,
       !extra ? 'Check available lesson slots and demand before offering a batch.' :
-      'Offer '+extra+' afternoon places.'+(demand>seats?' Waitlist '+(demand-seats)+' more until slots open.':' Confirm interest before adding a batch.'),
+      'Offer '+extra+' course places.'+(demand>seats?' Waitlist '+(demand-seats)+' more until slots open.':' Confirm interest before adding a batch.'),
       [['Available lesson slots',slots],['Full courses that fit',seats],['Slots left after allocation',slots-extra*lessons]])
   },
   conversion({leads,rate,target,fee,places}) {
