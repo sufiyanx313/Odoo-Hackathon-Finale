@@ -1,0 +1,1668 @@
+{
+  "standard": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 315,
+        "taught": 0,
+        "bookedPercent": 87.5,
+        "actualPercent": null,
+        "overloaded": true,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 135,
+        "taught": 0,
+        "bookedPercent": 37.5,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [
+      {
+        "slotId": 52,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 53,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 54,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      }
+    ],
+    "message": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points.",
+    "candidates": [
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 55,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 56,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 57,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 58,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": 171000,
+          "lessonPaise": 18000
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": 168000,
+          "lessonPaise": 15000
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": -3000,
+        "warnings": [],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      }
+    ],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "missing": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 315,
+        "taught": 0,
+        "bookedPercent": 87.5,
+        "actualPercent": null,
+        "overloaded": true,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 135,
+        "taught": 0,
+        "bookedPercent": 37.5,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [
+      {
+        "slotId": 52,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 53,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 54,
+        "fromId": 1,
+        "toId": 2,
+        "code": "CONFLICT",
+        "reason": "An instructor, vehicle or learner booking overlaps.",
+        "review": false,
+        "canApply": false
+      }
+    ],
+    "message": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points.",
+    "candidates": [
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 55,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": null,
+        "warnings": [
+          "RATE_UNAVAILABLE"
+        ],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 56,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": null,
+        "warnings": [
+          "RATE_UNAVAILABLE"
+        ],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 57,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": null,
+        "warnings": [
+          "RATE_UNAVAILABLE"
+        ],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      },
+      {
+        "date": "2030-01-10",
+        "window": [
+          "2030-01-10T06:00:00+05:30",
+          "2030-01-10T12:00:00+05:30"
+        ],
+        "vehicleType": "car",
+        "asOf": "2030-01-09T17:20:00+05:30",
+        "snapshotVersion": "example-revision-17",
+        "ruleVersion": "load-v1",
+        "slotId": 58,
+        "vehicleId": 7,
+        "fromId": 1,
+        "toId": 2,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "before": {
+          "minutes": [
+            315,
+            135
+          ],
+          "load": [
+            87.5,
+            37.5
+          ],
+          "gapPp": 50,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "after": {
+          "minutes": [
+            270,
+            180
+          ],
+          "load": [
+            75,
+            50
+          ],
+          "gapPp": 25,
+          "costPaise": null,
+          "lessonPaise": null
+        },
+        "reliefPp": 25,
+        "lessonCount": 10,
+        "totalMinutes": 450,
+        "deltaPaise": null,
+        "warnings": [
+          "RATE_UNAVAILABLE"
+        ],
+        "canApply": true,
+        "reasonCode": "LOAD_RELIEF",
+        "reason": "Both instructors qualify. The learner, car, pickup and time stay the same. The load gap falls by 25 percentage points."
+      }
+    ],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "leave": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 315,
+        "taught": 0,
+        "bookedPercent": 87.5,
+        "actualPercent": null,
+        "overloaded": true,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 0,
+        "minutes": 135,
+        "taught": 0,
+        "bookedPercent": null,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [
+      {
+        "slotId": 52,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 53,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 54,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 55,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 56,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 57,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 58,
+        "fromId": 1,
+        "toId": 2,
+        "code": "NO_CAPACITY",
+        "reason": "No available shift minutes.",
+        "review": false,
+        "canApply": false
+      }
+    ],
+    "message": "No available shift minutes.",
+    "candidates": [],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "preference": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-17",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 315,
+        "taught": 0,
+        "bookedPercent": 87.5,
+        "actualPercent": null,
+        "overloaded": true,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 135,
+        "taught": 0,
+        "bookedPercent": 37.5,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [
+      {
+        "slotId": 52,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 53,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 54,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 55,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 56,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 57,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      },
+      {
+        "slotId": 58,
+        "fromId": 1,
+        "toId": 2,
+        "code": "PREFERENCE",
+        "reason": "Instructor preference is not satisfied or is unknown.",
+        "review": false,
+        "canApply": false
+      }
+    ],
+    "message": "Instructor preference is not satisfied or is unknown.",
+    "candidates": [],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "applied55": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-18",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 270,
+        "taught": 0,
+        "bookedPercent": 75,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          56,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 180,
+        "taught": 0,
+        "bookedPercent": 50,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          55,
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [],
+    "message": "No instructor reached the load threshold.",
+    "candidates": [],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "applied56": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-18",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 270,
+        "taught": 0,
+        "bookedPercent": 75,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          57,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 180,
+        "taught": 0,
+        "bookedPercent": 50,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          56,
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [],
+    "message": "No instructor reached the load threshold.",
+    "candidates": [],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "applied57": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-18",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 270,
+        "taught": 0,
+        "bookedPercent": 75,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          58
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 180,
+        "taught": 0,
+        "bookedPercent": 50,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          57,
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [],
+    "message": "No instructor reached the load threshold.",
+    "candidates": [],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  },
+  "applied58": {
+    "date": "2030-01-10",
+    "window": [
+      "2030-01-10T06:00:00+05:30",
+      "2030-01-10T12:00:00+05:30"
+    ],
+    "vehicleType": "car",
+    "asOf": "2030-01-09T17:20:00+05:30",
+    "snapshotVersion": "example-revision-18",
+    "ruleVersion": "load-v1",
+    "threshold": 85,
+    "instructors": [
+      {
+        "instructorId": 1,
+        "capacity": 360,
+        "minutes": 270,
+        "taught": 0,
+        "bookedPercent": 75,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57
+        ]
+      },
+      {
+        "instructorId": 2,
+        "capacity": 360,
+        "minutes": 180,
+        "taught": 0,
+        "bookedPercent": 50,
+        "actualPercent": null,
+        "overloaded": false,
+        "bookingIds": [
+          58,
+          62,
+          63,
+          64
+        ]
+      }
+    ],
+    "exceptions": {
+      "stranded": 1,
+      "unbilled": 2,
+      "potentialPaise": 140000,
+      "fleet": [
+        {
+          "vehicleId": 12,
+          "breakdowns": 2,
+          "loggedCostPaise": 350000
+        }
+      ]
+    },
+    "blocked": [],
+    "message": "No instructor reached the load threshold.",
+    "candidates": [],
+    "lessons": [
+      {
+        "id": 52,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 53,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 54,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 55,
+        "start": "2030-01-10T08:15:00+05:30",
+        "end": "2030-01-10T09:00:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 56,
+        "start": "2030-01-10T09:00:00+05:30",
+        "end": "2030-01-10T09:45:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 57,
+        "start": "2030-01-10T09:45:00+05:30",
+        "end": "2030-01-10T10:30:00+05:30",
+        "instructorId": 1,
+        "vehicleId": 7
+      },
+      {
+        "id": 58,
+        "start": "2030-01-10T10:30:00+05:30",
+        "end": "2030-01-10T11:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 7
+      },
+      {
+        "id": 62,
+        "start": "2030-01-10T06:00:00+05:30",
+        "end": "2030-01-10T06:45:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 63,
+        "start": "2030-01-10T06:45:00+05:30",
+        "end": "2030-01-10T07:30:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      },
+      {
+        "id": 64,
+        "start": "2030-01-10T07:30:00+05:30",
+        "end": "2030-01-10T08:15:00+05:30",
+        "instructorId": 2,
+        "vehicleId": 8
+      }
+    ]
+  }
+}

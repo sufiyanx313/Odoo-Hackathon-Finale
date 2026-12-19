@@ -24,8 +24,10 @@ cases.leave = demo(s)
 s.instructors[1].leave = []
 s.slots.forEach(slot => {slot.wantsWoman = true})
 cases.preference = demo(s)
-const moved = example()
-moved.slots.find(slot => slot.id===55).instructorId = 2
-moved.snapshotVersion = 'example-revision-18'
-cases.applied = demo(moved)
+for (const candidate of cases.standard.candidates) {
+  const moved = example()
+  moved.slots.find(slot => slot.id===candidate.slotId).instructorId = 2
+  moved.snapshotVersion = 'example-revision-18'
+  cases['applied'+candidate.slotId] = demo(moved)
+}
 write('frontend/src/fixtures/bion.json',cases)
