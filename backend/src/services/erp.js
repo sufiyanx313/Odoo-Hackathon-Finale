@@ -20,6 +20,8 @@ app.use('/api/v1', require('../routes/billing'));
 app.use('/api/v1', require('../routes/fleet'));
 app.use('/api/v1', require('../routes/instructor-leave'));
 app.use('/api/v1', require('../routes/notifications'));
+app.use('/api/v1', require('../routes/payroll'));
+app.use('/api/v1', require('../routes/reports'));
 app.use('/api/v1', require('../routes/quizzes'));
 app.use('/api/v1', require('../routes/licences'));
 app.use('/api/v1', require('../routes/rto'));
