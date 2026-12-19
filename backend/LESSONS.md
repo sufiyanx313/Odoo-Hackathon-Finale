@@ -62,3 +62,39 @@ collision rollback, ownership, reschedule lookup at full quota, free
 cancellation at 181 minutes, move rejection and a charged cancellation at
 179 minutes, rejection after start and repeat cancellation without another
 audit entry. W3, W4 and W5 regression checks passed in the same run.
+
+## W7 instructor lesson completion
+
+Use an instructor bearer token. GET /api/v1/slots?date=YYYY-MM-DD
+lists that instructor's booked and completed teaching slots for the
+given Asia/Kolkata date. For a booked lesson that has ended, submit
+POST /api/v1/slots/:id/complete.
+
+    {
+      "taught_minutes": 40,
+      "remarks": "Practised hill starts",
+      "skill_notes": [
+        { "skill": "Hill start", "score": 4, "notes": "Good control" }
+      ],
+      "driving_log": {
+        "started_at": "YYYY-MM-DDT07:03:00+05:30",
+        "ended_at": "YYYY-MM-DDT07:34:00+05:30"
+      }
+    }
+
+Supply the actual driving interval for a vehicle slot. Leave driving_log
+out for a session without a vehicle. The interval must be within the slot
+and no longer than the time taught. Scores are integers from 1 through 5
+and a skill can appear once per submission. The 200 response contains
+data.slot, data.skill_notes, data.driving_log, and data.balance. Use the
+returned balance to refresh the learner's progress. Trial balance is null.
+
+Completion, skill notes, and driving history commit together. A repeated
+completion returns 409. A driving log clash returns 409 DRIVING_LOG_CONFLICT.
+A different instructor receives 404 for that slot.
+
+Verified through the gateway on disposable PostgreSQL 16 with the handover
+schema. Checks covered the assigned instructor, time and input validation,
+completion after vehicle deactivation, concurrent submit, driving log
+rollback, balance, audit, timeline, and a classroom session. W3 through W6
+passed in the same run. Live Neon verification is pending.

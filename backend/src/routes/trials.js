@@ -420,4 +420,152 @@ function lessonChange(cancel) {
 router.patch('/slots/:id', requireAuth, requireScheduler, lessonChange(false));
 router.post('/slots/:id/cancel', requireAuth, requireScheduler, lessonChange(true));
 
+const COMPLETABLE_KINDS = ['trial', 'lesson', 'extra', 'refresher', 'theory', 'simulator'];
+const COMPLETION_FIELDS = LESSON_SLOT_FIELDS + ', taught_minutes, remarks';
+
+function requireInstructor(req, res, next) {
+  if (req.user.role !== 'instructor') {
+    return errorResponse(res, 403, 'FORBIDDEN', 'Instructor access required');
+  }
+  return next();
+}
+
+router.get('/slots', requireAuth, requireInstructor, async (req, res) => {
+  if (!validDate(req.query.date)) {
+    return errorResponse(res, 400, 'INVALID_INPUT', 'Provide a valid date (YYYY-MM-DD)');
+  }
+  try {
+    const { rows } = await pool.query(`
+      SELECT s.id, s.kind, s.learner_id, l.full_name AS learner_name,
+             s.vehicle_id, s.starts_at, s.ends_at, s.status, s.taught_minutes
+      FROM public.slots s
+      JOIN public.instructors i ON i.id=s.instructor_id
+      JOIN public.learners l ON l.id=s.learner_id
+      WHERE i.user_id=$1 AND s.kind=ANY($3::text[]) AND s.status IN ('booked', 'completed')
+        AND s.starts_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+        AND s.starts_at < (($2::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata')
+      ORDER BY s.starts_at, s.id`, [req.user.id, req.query.date, COMPLETABLE_KINDS]);
+    return res.json({ data: rows });
+  } catch (error) {
+    console.error('Instructor lessons lookup failed:', error.code || 'INSTRUCTOR_LESSONS_ERROR');
+    return errorResponse(res, 500, 'INSTRUCTOR_LESSONS_ERROR', 'Failed to load instructor lessons');
+  }
+});
+
+function completionInput(body) {
+  const { taught_minutes: taughtMinutes, remarks = null, skill_notes: skillNotes, driving_log: drivingLog } = body || {};
+  if (!Number.isInteger(taughtMinutes) || taughtMinutes < 1 ||
+      (remarks !== null && typeof remarks !== 'string') ||
+      !Array.isArray(skillNotes) || !skillNotes.length) {
+    return null;
+  }
+
+  const notes = [];
+  const skills = new Set();
+  for (const item of skillNotes) {
+    const { skill, score, notes: details = null } = item || {};
+    if (typeof skill !== 'string' || !skill.trim() || skills.has(skill.trim().toLowerCase()) ||
+        !Number.isInteger(score) || score < 1 || score > 5 ||
+        (details !== null && typeof details !== 'string')) return null;
+    skills.add(skill.trim().toLowerCase());
+    notes.push({ skill: skill.trim(), score, notes: details?.trim() || null });
+  }
+
+  let interval = null;
+  if (drivingLog != null) {
+    const startedAt = bookingStart(drivingLog.started_at);
+    const endedAt = bookingStart(drivingLog.ended_at);
+    if (!startedAt || !endedAt || endedAt <= startedAt) return null;
+    interval = { startedAt, endedAt };
+  }
+  return { taughtMinutes, remarks: remarks?.trim() || null, notes, interval };
+}
+
+function validateCompletion(slot, input) {
+  if (slot.status !== 'booked' || !slot.has_ended) {
+    throw changeError(409, 'LESSON_UNAVAILABLE', 'Only booked lessons that have ended can be completed');
+  }
+  if (input.taughtMinutes * 60_000 > slot.ends_at - slot.starts_at) {
+    throw changeError(422, 'INVALID_TAUGHT_MINUTES', 'Taught minutes exceed the scheduled duration');
+  }
+  const interval = input.interval;
+  if (Boolean(slot.vehicle_id) !== Boolean(interval) || (interval &&
+      (interval.startedAt < slot.starts_at || interval.endedAt > slot.ends_at ||
+       interval.endedAt - interval.startedAt > input.taughtMinutes * 60_000))) {
+    throw changeError(422, 'INVALID_DRIVING_INTERVAL',
+      'Provide the actual driving interval within the vehicle lesson and taught minutes');
+  }
+}
+
+router.post('/slots/:id/complete', requireAuth, requireInstructor, async (req, res) => {
+  const input = completionInput(req.body);
+  if (!positiveId(req.params.id) || !input) {
+    return errorResponse(res, 400, 'INVALID_INPUT',
+      'Provide a lesson ID, positive taught minutes, distinct skills scored 1 to 5, and valid driving timestamps when applicable');
+  }
+
+  const requestId = req.get('X-Request-Id') || randomUUID();
+  res.setHeader('X-Request-Id', requestId);
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const { rows: [reference] } = await client.query(`
+      SELECT s.enrollment_id FROM public.slots s
+      JOIN public.instructors i ON i.id=s.instructor_id
+      WHERE s.id=$1 AND i.user_id=$2 AND s.kind=ANY($3::text[])`, [req.params.id, req.user.id, COMPLETABLE_KINDS]);
+    if (!reference) throw changeError(404, 'NOT_FOUND', 'Assigned lesson not found');
+    if (reference.enrollment_id !== null) {
+      await client.query('SELECT id FROM public.enrollments WHERE id=$1 FOR UPDATE', [reference.enrollment_id]);
+    }
+
+    const { rows: [slot] } = await client.query(`
+      SELECT ${LESSON_SLOT_FIELDS.split(',').map(field => 's.' + field.trim()).join(', ')}, s.ends_at<=clock_timestamp() AS has_ended
+      FROM public.slots s
+      JOIN public.instructors i ON i.id=s.instructor_id
+      WHERE s.id=$1 AND i.user_id=$2
+      FOR UPDATE OF s`, [req.params.id, req.user.id]);
+    if (!slot) throw changeError(404, 'NOT_FOUND', 'Assigned lesson not found');
+    validateCompletion(slot, input);
+
+    await client.query("SELECT set_config('fg.actor', $1, true), set_config('fg.request', $2, true)",
+      [String(req.user.id), requestId]);
+    const { rows: [completed] } = await client.query(`
+      UPDATE public.slots SET status='completed', taught_minutes=$2, remarks=$3
+      WHERE id=$1 RETURNING ${COMPLETION_FIELDS}`, [slot.id, input.taughtMinutes, input.remarks]);
+
+    await client.query(`
+      INSERT INTO public.skill_notes (slot_id, skill, score, notes)
+      SELECT $1, n.skill, n.score, n.notes
+      FROM jsonb_to_recordset($2::jsonb) AS n(skill text, score int, notes text)`, [slot.id, JSON.stringify(input.notes)]);
+
+    let drivingLog = null;
+    if (input.interval) {
+      const { rows: [log] } = await client.query(`
+        INSERT INTO public.driving_log (vehicle_id, slot_id, learner_id, started_at, ended_at)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, vehicle_id, slot_id, learner_id, started_at, ended_at`,
+      [slot.vehicle_id, slot.id, slot.learner_id, input.interval.startedAt, input.interval.endedAt]);
+      drivingLog = log;
+    }
+
+    const balance = slot.enrollment_id === null ? null : await courseBalance(client, slot.enrollment_id);
+    await client.query('COMMIT');
+    return res.json({ data: { slot: completed, skill_notes: input.notes, driving_log: drivingLog, balance } });
+  } catch (error) {
+    if (client) {
+      try { await client.query('ROLLBACK'); } catch (rollbackError) {
+        client.release(rollbackError);
+        client = null;
+      }
+    }
+    if (error.code === '23P01') {
+      return errorResponse(res, 409, 'DRIVING_LOG_CONFLICT', 'A driving log overlaps this driving interval');
+    }
+    return changeFailure(res, error);
+  } finally {
+    if (client) client.release();
+  }
+});
+
 module.exports = router;
