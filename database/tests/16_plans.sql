@@ -1,0 +1,10 @@
+BEGIN;
+SET LOCAL ROLE firstgear_app;
+EXPLAIN SELECT id FROM learners WHERE phone='rush-1' OR lower(full_name) LIKE 'rush%';
+EXPLAIN SELECT id,starts_at FROM slots WHERE learner_id=1 ORDER BY starts_at;
+EXPLAIN SELECT * FROM rto_attempts WHERE enrollment_id=1;
+EXPLAIN SELECT * FROM stranded;
+EXPLAIN SELECT * FROM bills WHERE outstanding>0;
+EXPLAIN SELECT * FROM bion_load(current_date+10);
+EXPLAIN SELECT * FROM audit_events WHERE entity_type='slots' ORDER BY id DESC LIMIT 50;
+ROLLBACK;
