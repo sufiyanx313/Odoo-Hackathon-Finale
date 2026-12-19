@@ -1,0 +1,17 @@
+{
+  "name": "firstgear-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FirstGear backend API server",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
+  }
+}
