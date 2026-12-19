@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('./db/db.cjs');
 const requireAuth = require('./middleware/requireAuth');
+const enquiriesRouter = require('./routes/enquiries');
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -141,6 +142,8 @@ app.post('/api/v1/users', requireAuth, async (req, res) => {
     return res.status(500).json({ error: { message: 'Failed to create user' } });
   }
 });
+
+app.use('/api/v1', enquiriesRouter);
 
 app.listen(port, () => {
   console.log(`FirstGear backend listening on port ${port}`);
