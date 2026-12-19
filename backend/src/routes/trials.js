@@ -39,7 +39,7 @@ WHERE (v.dual_control OR $3 = 'scooter')
   AND (NOT $4::boolean OR i.gender = 'female')
   AND NOT EXISTS (
     SELECT 1 FROM public.slots s
-    WHERE s.status <> 'cancelled'
+    WHERE s.status <> 'cancelled' AND s.id IS DISTINCT FROM $6::int
       AND (s.instructor_id = i.id OR s.vehicle_id = v.id OR s.learner_id = $5)
       AND s.starts_at < t.ends_at AND s.ends_at > t.starts_at
   )
@@ -163,9 +163,10 @@ router.get('/enrollments/:id/balance', requireAuth, requireScheduler, async (req
 });
 
 router.get('/availability', requireAuth, requireScheduler, async (req, res) => {
-  const { enquiry_id: enquiryId, enrollment_id: enrollmentId, date } = req.query;
+  const { enquiry_id: enquiryId, enrollment_id: enrollmentId, date, slot_id: movingSlotId } = req.query;
   const lesson = enrollmentId !== undefined;
-  if ((lesson && enquiryId !== undefined) || !positiveId(lesson ? enrollmentId : enquiryId) || !validDate(date)) {
+  if ((lesson && enquiryId !== undefined) || !positiveId(lesson ? enrollmentId : enquiryId) || !validDate(date) ||
+      (movingSlotId !== undefined && (!lesson || !positiveId(movingSlotId)))) {
     return errorResponse(res, 400, 'INVALID_INPUT', 'Provide one enquiry_id or enrollment_id and a valid date (YYYY-MM-DD)');
   }
   if (!lesson && !STAFF_ROLES.has(req.user.role)) {
@@ -183,12 +184,20 @@ router.get('/availability', requireAuth, requireScheduler, async (req, res) => {
       const unavailable = activeLessonError(res, context);
       if (unavailable) return unavailable;
       const balance = await courseBalance(pool, context.id);
-      if (balance.bookable <= 0) return res.json({ data: [] });
+      if (movingSlotId !== undefined) {
+        const { rows: [movingSlot] } = await pool.query(
+          "SELECT starts_at>=clock_timestamp()+interval '3 hours' AS can_move FROM public.slots WHERE id=$1 AND enrollment_id=$2 AND kind='lesson' AND status='booked'",
+          [movingSlotId, context.id]);
+        if (!movingSlot) return errorResponse(res, 404, 'NOT_FOUND', 'Booked lesson not found');
+        if (!movingSlot.can_move) return errorResponse(res, 409, 'MOVE_CUTOFF', 'Move requires at least three hours before the current start');
+      } else if (balance.bookable <= 0) {
+        return res.json({ data: [] });
+      }
     }
 
     const { rows } = await pool.query(AVAILABILITY_QUERY, [
       date, lesson ? context.minutes : TRIAL_MINUTES[context.vehicle_type],
-      context.vehicle_type, context.wants_woman, context.learner_id,
+      context.vehicle_type, context.wants_woman, context.learner_id, movingSlotId ?? null,
     ]);
     return res.json({ data: rows });
   } catch (error) {
@@ -287,5 +296,128 @@ router.post('/slots', requireAuth, requireScheduler, async (req, res) => {
     if (client) client.release();
   }
 });
+
+const LESSON_SLOT_FIELDS = `id, kind, learner_id, enrollment_id, instructor_id, vehicle_id,
+  starts_at, ends_at, pickup_address, pickup_type, status, cancelled_at, late`;
+
+function changeError(status, code, message) {
+  return Object.assign(new Error(message), { changeStatus: status, code });
+}
+
+function validateLessonChangeContext(enrollment, actor) {
+  if (!enrollment || (!STAFF_ROLES.has(actor.role) && enrollment.user_id !== actor.id)) {
+    throw changeError(404, 'NOT_FOUND', 'Lesson not found');
+  }
+}
+
+function changeFailure(res, error) {
+  if (error.changeStatus) return errorResponse(res, error.changeStatus, error.code, error.message);
+  if (error.code === '23P01') {
+    return errorResponse(res, 409, 'SLOT_CONFLICT', 'That instructor, vehicle or learner is already booked then');
+  }
+  if (error.code === '23503' || error.code === 'P0002') {
+    return errorResponse(res, 422, 'INVALID_REFERENCE', 'A selected instructor or vehicle does not exist');
+  }
+  const ruleCode = error.code === 'P0001' && BOOKING_RULE_ERRORS.get(error.message);
+  if (ruleCode) return errorResponse(res, 422, ruleCode, error.message);
+  console.error('Lesson change failed:', error.code || 'LESSON_CHANGE_ERROR');
+  return errorResponse(res, 500, 'LESSON_CHANGE_ERROR', 'Failed to update lesson');
+}
+
+function lessonChange(cancel) {
+  return async (req, res) => {
+    const slotId = req.params.id;
+    const { starts_at: startsAt, instructor_id: instructorId, vehicle_id: vehicleId } = req.body || {};
+    const start = startsAt === undefined ? null : bookingStart(startsAt);
+    if (!positiveId(slotId) || (!cancel && (
+      (startsAt !== undefined && !start) ||
+      (instructorId !== undefined && !positiveId(instructorId)) ||
+      (vehicleId !== undefined && !positiveId(vehicleId)) ||
+      (startsAt === undefined && instructorId === undefined && vehicleId === undefined)
+    ))) {
+      return errorResponse(res, 400, 'INVALID_INPUT', 'Provide a valid lesson ID and valid move fields');
+    }
+
+    let client;
+    const requestId = req.get('X-Request-Id') || randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+    try {
+      client = await pool.connect();
+      await client.query('BEGIN');
+      const { rows: [reference] } = await client.query(
+        "SELECT enrollment_id FROM public.slots WHERE id=$1 AND kind='lesson'", [slotId]);
+      if (!reference) throw changeError(404, 'NOT_FOUND', 'Lesson not found');
+
+      // Match W5's lock order. Moving or releasing a reservation serializes with new bookings.
+      const { rows: [enrollment] } = await client.query(
+        LESSON_ENROLLMENT_QUERY + ' FOR UPDATE OF e', [reference.enrollment_id]);
+      validateLessonChangeContext(enrollment, req.user);
+      const { rows: [slot] } = await client.query(
+        'SELECT ' + LESSON_SLOT_FIELDS + ' FROM public.slots WHERE id=$1 FOR UPDATE', [slotId]);
+      if (!slot) throw changeError(404, 'NOT_FOUND', 'Lesson not found');
+
+      let updated = slot;
+      if (!(cancel && slot.status === 'cancelled')) {
+        if (slot.status !== 'booked') {
+          throw changeError(409, 'LESSON_UNAVAILABLE', 'Only booked lessons can be changed');
+        }
+        if (!cancel && enrollment.status !== 'active') {
+          throw changeError(409, 'LESSON_UNAVAILABLE', 'Enrollment does not allow moving lessons');
+        }
+
+        await client.query(
+          "SELECT set_config('fg.actor', $1, true), set_config('fg.request', $2, true)",
+          [String(req.user.id), requestId],
+        );
+
+        if (cancel) {
+          const result = await client.query(
+            "UPDATE public.slots SET status='cancelled' WHERE id=$1 AND starts_at>clock_timestamp() RETURNING " +
+            LESSON_SLOT_FIELDS, [slotId]);
+          if (!result.rowCount) throw changeError(409, 'LESSON_STARTED', 'A lesson cannot be cancelled after it starts');
+          updated = result.rows[0];
+        } else {
+          const nextStart = start ?? slot.starts_at;
+          const nextEnd = start ? new Date(start.getTime() + enrollment.minutes * 60_000) : slot.ends_at;
+          const nextInstructor = instructorId === undefined ? slot.instructor_id : Number(instructorId);
+          const nextVehicle = vehicleId === undefined ? slot.vehicle_id : Number(vehicleId);
+          const unchanged = nextStart.getTime() === slot.starts_at.getTime() &&
+            nextInstructor === slot.instructor_id && nextVehicle === slot.vehicle_id;
+          if (unchanged) {
+            const { rows: [check] } = await client.query(
+              "SELECT starts_at>=clock_timestamp()+interval '3 hours' AS can_move FROM public.slots WHERE id=$1", [slotId]);
+            if (!check.can_move) throw changeError(409, 'MOVE_CUTOFF', 'Move requires at least three hours before the current start');
+          } else {
+            const result = await client.query(`
+              UPDATE public.slots SET starts_at=$2, ends_at=$3, instructor_id=$4, vehicle_id=$5
+              WHERE id=$1 AND starts_at>=clock_timestamp()+interval '3 hours'
+                AND $2::timestamptz>clock_timestamp()
+              RETURNING ${LESSON_SLOT_FIELDS}`, [slotId, nextStart, nextEnd, nextInstructor, nextVehicle]);
+            if (!result.rowCount) {
+              throw changeError(409, 'MOVE_CUTOFF', 'Move requires three hours before the current start and a future new start');
+            }
+            updated = result.rows[0];
+          }
+        }
+      }
+      const balance = await courseBalance(client, enrollment.id);
+      await client.query('COMMIT');
+      return res.json({ data: { slot: updated, balance } });
+    } catch (error) {
+      if (client) {
+        try { await client.query('ROLLBACK'); } catch (rollbackError) {
+          client.release(rollbackError);
+          client = null;
+        }
+      }
+      return changeFailure(res, error);
+    } finally {
+      if (client) client.release();
+    }
+  };
+}
+
+router.patch('/slots/:id', requireAuth, requireScheduler, lessonChange(false));
+router.post('/slots/:id/cancel', requireAuth, requireScheduler, lessonChange(true));
 
 module.exports = router;
