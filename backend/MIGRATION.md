@@ -1,4 +1,4 @@
-﻿# FirstGear migration checkpoint
+# FirstGear migration checkpoint
 
 Baseline: 73ab1e0 on feat/backend-setup. Migration: feat/microservices-migration.
 
@@ -20,3 +20,24 @@ From backend, run npm.cmd run start:identity, npm.cmd run start:erp, and npm.cmd
 ## SQL handoff
 
 Use FirstGear_Team_Final.zip: docs/database/INTERFACE.md for shapes, backend/queries.cjs and backend/team_queries.cjs for bindings, and backend/transaction.cjs for transaction handling. Confirm new bindings with M3. Keep existing migrations and seed data unchanged during the service split.
+
+## Local Redis
+
+The ERP course catalogue caches successful PostgreSQL reads for five minutes.
+Cache keys include the database target so separate Neon branches can share Redis.
+Missing or unavailable Redis falls back to PostgreSQL. Booking and payment rules
+are kept in PostgreSQL.
+
+Set REDIS_URL=redis://127.0.0.1:6379 in the ignored backend/.env. If the team
+Compose file is unavailable, start the local Redis 7 container with:
+
+    docker run --name firstgear-redis -d -p 127.0.0.1:6379:6379 redis:7-alpine
+    docker exec firstgear-redis redis-cli PING
+
+Use docker start firstgear-redis to restart the existing container. If M1's
+Compose stack also uses port 6379, stop this standalone container before
+starting Compose.
+
+Verified through the gateway using real local Redis and fixture database rows:
+cache miss and hit, 300-second TTL, invalid entry recovery, and database fallback
+when Redis is unreachable. Live Neon connectivity timed out separately.
