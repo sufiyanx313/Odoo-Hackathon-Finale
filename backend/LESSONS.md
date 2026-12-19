@@ -98,3 +98,27 @@ schema. Checks covered the assigned instructor, time and input validation,
 completion after vehicle deactivation, concurrent submit, driving log
 rollback, balance, audit, timeline, and a classroom session. W3 through W6
 passed in the same run. Live Neon verification is pending.
+
+## W8 learner progress
+
+GET /api/v1/learners/:id/progress returns data.learner_id, data.full_name,
+data.lessons, data.course_balances, and data.readiness. Use the learner ID.
+The caller needs an owner, office, instructor, own-learner, or linked
+parent bearer token. An unrelated learner or parent receives 403.
+A linked parent can view progress regardless of pays_fees.
+
+- lessons includes completed teaching sessions, most recent first, with
+  instructor name, taught minutes, remarks, and skill notes (skill, score,
+  notes). Sessions remain grouped by slot.
+- course_balances includes course and enrollment status with included,
+  completed, late_cancelled, reserved, remaining, and bookable counts.
+- readiness is null until a graded quiz attempt exists, then returns the
+  latest graded attempt_id, correct, total and ready.
+- An empty history returns empty lesson and balance arrays. The response
+  contains no contact details, invoice data or quiz answer keys.
+
+Verified through the gateway on local PostgreSQL 16. Checks covered
+office, owner, instructor, learner, and parent access, a non-paying
+linked parent, forbidden access, W7 notes, lesson balance, empty history,
+and a newer quiz result superseding an older one. Live Neon verification
+is pending.

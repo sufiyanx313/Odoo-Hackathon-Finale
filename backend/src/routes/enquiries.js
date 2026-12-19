@@ -593,4 +593,80 @@ router.patch('/enquiries/:id/lost', requireStaff, async (req, res) => {
   }
 });
 
+
+// Keep the access check and progress reads in the same database snapshot.
+const LEARNER_PROGRESS_QUERY = `
+WITH target AS (
+  SELECT id, user_id, full_name FROM public.learners WHERE id=$1
+), allowed AS (
+  SELECT id, full_name FROM target
+  WHERE $2::text IN ('owner', 'office', 'instructor')
+     OR ($2='learner' AND user_id=$3)
+     OR ($2='parent' AND EXISTS (
+       SELECT 1 FROM public.guardians g WHERE g.learner_id=target.id AND g.user_id=$3
+     ))
+)
+SELECT a.id AS learner_id, a.full_name,
+       COALESCE((
+         SELECT jsonb_agg(jsonb_build_object(
+           'slot_id', s.id, 'kind', s.kind, 'starts_at', s.starts_at,
+           'ends_at', s.ends_at, 'taught_minutes', s.taught_minutes,
+           'instructor_name', u.full_name, 'remarks', s.remarks,
+           'skill_notes', COALESCE((
+             SELECT jsonb_agg(jsonb_build_object('skill', n.skill, 'score', n.score, 'notes', n.notes)
+                              ORDER BY n.skill)
+             FROM public.skill_notes n WHERE n.slot_id=s.id
+           ), '[]'::jsonb)
+         ) ORDER BY s.ends_at DESC, s.id DESC)
+         FROM public.slots s
+         LEFT JOIN public.instructors i ON i.id=s.instructor_id
+         LEFT JOIN public.users u ON u.id=i.user_id
+         WHERE s.learner_id=a.id AND s.status='completed'
+           AND s.kind IN ('trial', 'lesson', 'extra', 'refresher', 'theory', 'simulator')
+       ), '[]'::jsonb) AS lessons,
+       COALESCE((
+         SELECT jsonb_agg(jsonb_build_object(
+           'enrollment_id', e.id, 'course_name', c.name, 'status', e.status,
+           'included', b.included, 'completed', b.completed,
+           'late_cancelled', b.late_cancelled, 'reserved', b.reserved,
+           'remaining', b.remaining, 'bookable', b.bookable
+         ) ORDER BY e.joined_at DESC, e.id DESC)
+         FROM public.enrollments e
+         JOIN public.courses c ON c.id=e.course_id
+         JOIN public.course_balance b ON b.enrollment_id=e.id
+         WHERE e.learner_id=a.id
+       ), '[]'::jsonb) AS course_balances,
+       (
+         SELECT jsonb_build_object('attempt_id', r.attempt_id, 'correct', r.correct,
+                                   'total', r.total, 'ready', r.ready)
+         FROM public.readiness r WHERE r.learner_id=a.id AND r.attempt_id IS NOT NULL
+       ) AS readiness
+FROM allowed a`;
+
+const PROGRESS_ROLES = new Set(['owner', 'office', 'instructor', 'learner', 'parent']);
+
+router.get('/learners/:id/progress', async (req, res) => {
+  const learnerId = req.params.id;
+  const { id: actorId, role } = req.user;
+  if (!PROGRESS_ROLES.has(role)) {
+    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Progress access denied' } });
+  }
+  if (!POSITIVE_INT_REGEX.test(learnerId) || Number(learnerId) > 2147483647) {
+    return res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Invalid learner ID' } });
+  }
+  try {
+    const { rows: [progress] } = await pool.query(LEARNER_PROGRESS_QUERY, [learnerId, role, actorId]);
+    if (!progress) {
+      if (role === 'parent' || role === 'learner') {
+        return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Progress access denied' } });
+      }
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Learner not found' } });
+    }
+    return res.json({ data: progress });
+  } catch (error) {
+    console.error('Learner progress lookup failed:', error.code || 'PROGRESS_ERROR');
+    return res.status(500).json({ error: { code: 'PROGRESS_ERROR', message: 'Failed to load learner progress' } });
+  }
+});
+
 module.exports = router;
