@@ -122,3 +122,92 @@ office, owner, instructor, learner, and parent access, a non-paying
 linked parent, forbidden access, W7 notes, lesson balance, empty history,
 and a newer quiz result superseding an older one. Live Neon verification
 is pending.
+
+## W9 practice quiz and readiness
+
+Use a learner bearer token at the gateway.
+
+1. GET /api/v1/quizzes/next returns data.quiz_token, data.threshold,
+   and data.questions. Each question includes id, topic, prompt, image_key,
+   and options. The quiz token expires after 30 minutes.
+2. POST /api/v1/attempts sends the quiz_token and one answer per issued question:
+
+       {
+         "quiz_token": "<token from the question response>",
+         "answers": [{ "question_id": 123, "selected_index": 0 }]
+       }
+
+   Use zero-based option indexes and submit the complete question set. The
+   201 response contains data.attempt_id, learner_id, taken_at, threshold,
+   correct, total, and ready. A same-answer retry within token validity
+   returns the original result with 200. Changed answers for a submitted
+   quiz return 409. To try again, request a new quiz.
+
+The backend defaults to 10 questions and an 80 percent threshold. Configure
+QUIZ_QUESTION_COUNT and QUIZ_PASS_THRESHOLD with integers from 1 through
+100. The response may contain fewer questions if the bank is smaller.
+An empty bank returns 404 NO_QUESTIONS. M3 supplies the live question bank.
+W8 readiness uses the latest graded attempt.
+
+Verified on disposable PostgreSQL 16 through the gateway. Tests covered
+learner role and quiz ownership, no answer-key data, incomplete and
+duplicate answers, invalid options and rollback, concurrent retry,
+exact 79 and 80 percent results, and W8 readiness. Earlier W3 through W8
+checks passed in the same run. Live Neon verification is pending.
+
+## W10 licence tracking
+
+Use an office or owner bearer token at the gateway. GET /api/v1/licence-cases
+lists the board. Use ?stage=ll_issued to filter. GET /api/v1/licence-cases/alerts
+lists unclosed learner licences expiring in 30 days or less, including expired
+cases. Render expiry_status as expiring_soon, expired, or null.
+
+PATCH /api/v1/licence-cases/:id accepts one stage and its fields:
+
+- From documents to ll_applied: application_ref.
+- From ll_applied to ll_test: ll_test_at as a timestamp with explicit timezone.
+- From ll_test to ll_issued: ll_number and ll_issued as YYYY-MM-DD.
+- From passed to dl_issued: dl_number.
+
+An update to the same stage can correct that stage's fields. Invalid
+transitions return 409. W11 owns test_booked, failed, and passed.
+
+eligible_on is 30 days after issue, and expires_on is six calendar months
+after issue. Dates are returned as YYYY-MM-DD. The first eligible date is
+included and the expiry date is excluded. A passed or issued case disappears
+from the expiry alerts. This endpoint supplies in-app alerts. Scheduled
+delivery is W17.
+
+Verified on disposable PostgreSQL 16 through the gateway. Tests covered
+staff access, audit, invalid transitions and dates, eligibility, 30 versus
+31 day alerts, expiry day, and closing a passed case. W3 through W9 also
+passed. Live Neon verification is pending.
+
+## W11 RTO tests and results
+
+Use the gateway.
+
+- Office/owner POST /api/v1/tests with enrollment_id, vehicle_id,
+  optional instructor_id, starts_at and ends_at with explicit timezone offsets.
+  201 returns data.test, data.stage, outstanding, due_on, and payment_warning.
+  An unpaid balance raises a warning. The database enforces the licence window,
+  previous supervised practice in the same vehicle and one open RTO test.
+- Office/owner POST /api/v1/tests/:id/result with {"result":"pass"} or
+  {"result":"fail"} after the scheduled end. The response includes test,
+  attempt_no, stage, extra_lesson_eligible, extra_price, and review.
+  Failure permits a retest. Pass creates a pending review with the active
+  car refresher offer when available. The database queues the result message.
+- GET /api/v1/tests?enrollment_id=12 shows the licence stage, eligibility dates,
+  test history, and review status. Office and owner can read all; learners
+  and linked parents can read their own case. This endpoint omits balances.
+- The learner can POST /api/v1/reviews with enrollment_id, stars (1–5) and
+  optional feedback. One review can be submitted per invitation.
+
+Handle 422 LL_WINDOW and PRACTICE_VEHICLE, and 409 TEST_ALREADY_BOOKED,
+SLOT_CONFLICT, ALREADY_PASSED, or RESULT_UNAVAILABLE.
+
+Verified through the gateway on disposable PostgreSQL 16. W11 checks
+covered LL +29/+30 and expiry, practice vehicle, concurrent booking,
+payment warning, fail/retest/pass, history, review, notifications and
+audit. A forced review error rolled back the pass result and notification.
+W3 through W10 passed in the same run. Live Neon verification is pending.

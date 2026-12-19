@@ -71,7 +71,7 @@ app.get('/api/v1/health', (req, res) => {
 });
 
 app.use(['/api/v1/auth', '/api/v1/users'], forwardTo(identityPort, 'identity'));
-app.use(['/api/v1/courses', '/api/v1/learners', '/api/v1/enquiries', '/api/v1/availability', '/api/v1/slots', '/api/v1/enrollments'], forwardTo(erpPort, 'erp'));
+app.use(['/api/v1/courses', '/api/v1/learners', '/api/v1/enquiries', '/api/v1/availability', '/api/v1/slots', '/api/v1/enrollments', '/api/v1/quizzes', '/api/v1/attempts', '/api/v1/licence-cases', '/api/v1/tests', '/api/v1/reviews'], forwardTo(erpPort, 'erp'));
 
 app.listen(port, () => {
   console.log(`FirstGear Gateway listening on port ${port}`);
