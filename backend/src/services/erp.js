@@ -3,6 +3,7 @@ const express = require('express');
 const port = Number(process.env.ERP_PORT) || 4002;
 const coursesRouter = require('../routes/courses');
 const enquiriesRouter = require('../routes/enquiries');
+const trialsRouter = require('../routes/trials');
 
 const app = express();
 const host = '127.0.0.1';
@@ -15,6 +16,7 @@ app.get('/api/v1/health', (req, res) => {
 
 app.use('/api/v1', coursesRouter);
 app.use('/api/v1', enquiriesRouter);
+app.use('/api/v1', trialsRouter);
 
 app.listen(port, host, () => {
   console.log(`FirstGear ERP service listening on http://${host}:${port}`);

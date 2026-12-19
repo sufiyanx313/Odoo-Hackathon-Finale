@@ -2,6 +2,7 @@ const express = require('express');
 const identityRouter = require('./routes/identity');
 const coursesRouter = require('./routes/courses');
 const enquiriesRouter = require('./routes/enquiries');
+const trialsRouter = require('./routes/trials');
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -15,6 +16,7 @@ app.get('/api/v1/health', (req, res) => {
 app.use('/api/v1', identityRouter);
 app.use('/api/v1', coursesRouter);
 app.use('/api/v1', enquiriesRouter);
+app.use('/api/v1', trialsRouter);
 
 app.listen(port, () => {
   console.log(`FirstGear backend listening on port ${port}`);
