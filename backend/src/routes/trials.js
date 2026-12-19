@@ -14,7 +14,7 @@ JOIN public.learners l ON l.id = e.learner_id
 WHERE e.id = $1`;
 
 // Batch the handover q.available conditions across the school's 15-minute starts.
-const TRIAL_AVAILABILITY_QUERY = `
+const AVAILABILITY_QUERY = `
 WITH times AS (
   SELECT slot_start AS starts_at, slot_start + make_interval(mins => $2::int) AS ends_at
   FROM generate_series(
@@ -46,17 +46,18 @@ WHERE (v.dual_control OR $3 = 'scooter')
 GROUP BY t.starts_at, t.ends_at
 ORDER BY t.starts_at`;
 
-// The handover q.book, limited to W3: a trial belongs to an enquiry, not an enrollment.
-const BOOK_TRIAL_QUERY = `
+// The handover q.book with pickup type for regular lessons.
+const BOOK_SLOT_QUERY = `
 INSERT INTO public.slots
   (kind, learner_id, enrollment_id, enquiry_id, instructor_id, vehicle_id,
-   starts_at, ends_at, pickup_address)
-VALUES ('trial', $1, NULL, $2, $3, $4, $5, $6, $7)
-RETURNING id, kind, learner_id, enquiry_id, instructor_id, vehicle_id,
-          starts_at, ends_at, pickup_address, status`;
+   starts_at, ends_at, pickup_address, pickup_type)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, kind, learner_id, enrollment_id, enquiry_id, instructor_id, vehicle_id,
+          starts_at, ends_at, pickup_address, pickup_type, status`;
 
-const TRIAL_RULE_ERRORS = new Map([
+const BOOKING_RULE_ERRORS = new Map([
   ['outside school hours', 'OUTSIDE_HOURS'],
+  ['lesson quota full', 'LESSON_QUOTA_FULL'],
   ['wrong duration', 'WRONG_DURATION'],
   ['instructor not available', 'INSTRUCTOR_UNAVAILABLE'],
   ['invalid instructor', 'INSTRUCTOR_UNAVAILABLE'],
@@ -68,8 +69,8 @@ function errorResponse(res, status, code, message) {
   return res.status(status).json({ error: { code, message } });
 }
 
-function requireStaff(req, res, next) {
-  if (!STAFF_ROLES.has(req.user.role)) {
+function requireScheduler(req, res, next) {
+  if (!STAFF_ROLES.has(req.user.role) && req.user.role !== 'learner') {
     return errorResponse(res, 403, 'FORBIDDEN', 'Office or owner access required');
   }
   return next();
@@ -91,7 +92,7 @@ function validDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function trialStart(value) {
+function bookingStart(value) {
   if (typeof value !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value) ||
       !validDate(value.slice(0, 10))) {
@@ -107,41 +108,118 @@ function enquiryError(res, enquiry) {
   return null;
 }
 
-router.get('/availability', requireAuth, requireStaff, async (req, res) => {
-  const { enquiry_id: enquiryId, date } = req.query;
-  if (!positiveId(enquiryId) || !validDate(date)) {
-    return errorResponse(res, 400, 'INVALID_INPUT', 'Provide an enquiry_id and a valid date (YYYY-MM-DD)');
+const LESSON_ENROLLMENT_QUERY = `
+SELECT e.id, e.learner_id, e.status, l.user_id, c.vehicle_type, c.minutes,
+       c.pickup, c.included, COALESCE(l.wants_woman, false) AS wants_woman
+FROM public.enrollments e
+JOIN public.learners l ON l.id = e.learner_id
+JOIN public.courses c ON c.id = e.course_id
+WHERE e.id = $1`;
+
+const BALANCE_QUERY = `
+SELECT included, completed::int, late_cancelled::int, reserved::int,
+       remaining::int, bookable::int
+FROM public.course_balance WHERE enrollment_id = $1`;
+
+async function courseBalance(client, enrollmentId) {
+  const { rows: [balance] } = await client.query(BALANCE_QUERY, [enrollmentId]);
+  return balance;
+}
+
+function bookingContextError(res, context, booking, actor) {
+  if (!booking) {
+    if (!STAFF_ROLES.has(actor.role)) {
+      return errorResponse(res, 403, 'FORBIDDEN', 'Office or owner access required');
+    }
+    return enquiryError(res, context);
+  }
+  if (!context || (!STAFF_ROLES.has(actor.role) && context.user_id !== actor.id)) {
+    return errorResponse(res, 404, 'NOT_FOUND', 'Enrollment not found');
+  }
+  return null;
+}
+
+function activeLessonError(res, enrollment) {
+  if (enrollment.status !== 'active' || enrollment.included === 0) {
+    return errorResponse(res, 409, 'LESSON_UNAVAILABLE', 'Enrollment does not allow regular lesson booking');
+  }
+  return null;
+}
+
+router.get('/enrollments/:id/balance', requireAuth, requireScheduler, async (req, res) => {
+  if (!positiveId(req.params.id)) {
+    return errorResponse(res, 400, 'INVALID_INPUT', 'Provide a valid enrollment ID');
   }
 
   try {
-    const { rows: [enquiry] } = await pool.query(TRIAL_ENQUIRY_QUERY, [Number(enquiryId)]);
-    if (!enquiry || enquiry.lost_at) return enquiryError(res, enquiry);
-
-    const { rows } = await pool.query(TRIAL_AVAILABILITY_QUERY, [
-      date, TRIAL_MINUTES[enquiry.vehicle_type], enquiry.vehicle_type,
-      enquiry.wants_woman, enquiry.learner_id,
-    ]);
-    return res.json({ data: rows });
+    const { rows: [enrollment] } = await pool.query(LESSON_ENROLLMENT_QUERY, [req.params.id]);
+    const denied = bookingContextError(res, enrollment, true, req.user);
+    if (denied) return denied;
+    return res.json({ data: await courseBalance(pool, enrollment.id) });
   } catch (error) {
-    console.error('Trial availability failed:', error.code || 'TRIAL_AVAILABILITY_ERROR');
-    return errorResponse(res, 500, 'TRIAL_AVAILABILITY_ERROR', 'Failed to load trial availability');
+    console.error('Course balance lookup failed:', error.code || 'COURSE_BALANCE_ERROR');
+    return errorResponse(res, 500, 'COURSE_BALANCE_ERROR', 'Failed to load course balance');
   }
 });
 
-router.post('/slots', requireAuth, requireStaff, async (req, res) => {
-  const { kind, enquiry_id: enquiryId, instructor_id: instructorId,
-    vehicle_id: vehicleId, starts_at: startsAt, pickup_address: pickupAddress } = req.body || {};
-  const start = trialStart(startsAt);
+router.get('/availability', requireAuth, requireScheduler, async (req, res) => {
+  const { enquiry_id: enquiryId, enrollment_id: enrollmentId, date } = req.query;
+  const lesson = enrollmentId !== undefined;
+  if ((lesson && enquiryId !== undefined) || !positiveId(lesson ? enrollmentId : enquiryId) || !validDate(date)) {
+    return errorResponse(res, 400, 'INVALID_INPUT', 'Provide one enquiry_id or enrollment_id and a valid date (YYYY-MM-DD)');
+  }
+  if (!lesson && !STAFF_ROLES.has(req.user.role)) {
+    return errorResponse(res, 403, 'FORBIDDEN', 'Office or owner access required');
+  }
 
-  if (kind !== 'trial' || ![enquiryId, instructorId, vehicleId].every(positiveId) ||
+  try {
+    const { rows: [context] } = await pool.query(
+      lesson ? LESSON_ENROLLMENT_QUERY : TRIAL_ENQUIRY_QUERY,
+      [lesson ? enrollmentId : enquiryId],
+    );
+    const denied = bookingContextError(res, context, lesson, req.user);
+    if (denied) return denied;
+    if (lesson) {
+      const unavailable = activeLessonError(res, context);
+      if (unavailable) return unavailable;
+      const balance = await courseBalance(pool, context.id);
+      if (balance.bookable <= 0) return res.json({ data: [] });
+    }
+
+    const { rows } = await pool.query(AVAILABILITY_QUERY, [
+      date, lesson ? context.minutes : TRIAL_MINUTES[context.vehicle_type],
+      context.vehicle_type, context.wants_woman, context.learner_id,
+    ]);
+    return res.json({ data: rows });
+  } catch (error) {
+    console.error('Availability failed:', error.code || 'AVAILABILITY_ERROR');
+    return errorResponse(res, 500, 'AVAILABILITY_ERROR', 'Failed to load availability');
+  }
+});
+
+
+router.post('/slots', requireAuth, requireScheduler, async (req, res) => {
+  const { kind, enquiry_id: enquiryId, enrollment_id: enrollmentId, instructor_id: instructorId,
+    vehicle_id: vehicleId, starts_at: startsAt, pickup_address: pickupAddress, pickup_type: pickupType } = req.body || {};
+  const lesson = kind === 'lesson';
+  const start = bookingStart(startsAt);
+  if (!lesson && kind === 'trial' && !STAFF_ROLES.has(req.user.role)) {
+    return errorResponse(res, 403, 'FORBIDDEN', 'Office or owner access required');
+  }
+  if ((!lesson && kind !== 'trial') || (lesson ? enquiryId != null : enrollmentId != null) ||
+      ![lesson ? enrollmentId : enquiryId, instructorId, vehicleId].every(positiveId) ||
       !start || (pickupAddress != null && typeof pickupAddress !== 'string')) {
     return errorResponse(res, 400, 'INVALID_INPUT',
-      'Provide kind=trial, enquiry_id, instructor_id, vehicle_id and starts_at with a timezone offset');
+      'Provide the booking kind, enquiry or enrollment ID, instructor, vehicle and start with timezone offset');
+  }
+  const address = pickupAddress?.trim() || null;
+  const pickup = lesson ? (pickupType ?? (address ? 'home' : 'school')) : 'unknown';
+  if (lesson && (!['home', 'school'].includes(pickup) || (pickup === 'home') !== Boolean(address))) {
+    return errorResponse(res, 422, 'INVALID_PICKUP', 'Home pickup requires an address. School pickup uses no address');
   }
   if (start.getTime() <= Date.now()) {
-    return errorResponse(res, 422, 'PAST_BOOKING', 'A trial must start in the future');
+    return errorResponse(res, 422, 'PAST_BOOKING', 'The booking must start in the future');
   }
-
   const requestId = req.get('X-Request-Id') || randomUUID();
   res.setHeader('X-Request-Id', requestId);
   let client;
@@ -154,19 +232,39 @@ router.post('/slots', requireAuth, requireStaff, async (req, res) => {
       [String(req.user.id), requestId],
     );
 
-    const { rows: [enquiry] } = await client.query(TRIAL_ENQUIRY_QUERY + ' FOR UPDATE OF e', [Number(enquiryId)]);
-    if (!enquiry || enquiry.lost_at) {
+    const sql = lesson ? LESSON_ENROLLMENT_QUERY : TRIAL_ENQUIRY_QUERY;
+    const { rows: [context] } = await client.query(sql + ' FOR UPDATE OF e', [lesson ? enrollmentId : enquiryId]);
+    const denied = bookingContextError(res, context, lesson, req.user);
+    if (denied) {
       await client.query('ROLLBACK');
-      return enquiryError(res, enquiry);
+      return denied;
+    }
+    if (lesson) {
+      const unavailable = activeLessonError(res, context);
+      if (unavailable) {
+        await client.query('ROLLBACK');
+        return unavailable;
+      }
+      if (pickup === 'home' && !context.pickup) {
+        await client.query('ROLLBACK');
+        return errorResponse(res, 422, 'INVALID_PICKUP', 'This course does not include home pickup');
+      }
+      if ((await courseBalance(client, context.id)).bookable <= 0) {
+        await client.query('ROLLBACK');
+        return errorResponse(res, 409, 'LESSON_QUOTA_FULL', 'No bookable lessons remaining');
+      }
     }
 
-    const end = new Date(start.getTime() + TRIAL_MINUTES[enquiry.vehicle_type] * 60_000);
-    const { rows: [slot] } = await client.query(BOOK_TRIAL_QUERY, [
-      enquiry.learner_id, enquiry.id, Number(instructorId), Number(vehicleId),
-      start.toISOString(), end.toISOString(), pickupAddress?.trim() || null,
+    const duration = lesson ? context.minutes : TRIAL_MINUTES[context.vehicle_type];
+    const end = new Date(start.getTime() + duration * 60_000);
+    const { rows: [slot] } = await client.query(BOOK_SLOT_QUERY, [
+      kind, context.learner_id, lesson ? context.id : null, lesson ? null : context.id,
+      Number(instructorId), Number(vehicleId), start.toISOString(), end.toISOString(), address, pickup,
     ]);
+    const data = { slot };
+    if (lesson) data.balance = await courseBalance(client, context.id);
     await client.query('COMMIT');
-    return res.status(201).json({ data: { slot } });
+    return res.status(201).json({ data });
   } catch (error) {
     if (client) {
       try { await client.query('ROLLBACK'); } catch (rollbackError) {
@@ -180,7 +278,7 @@ router.post('/slots', requireAuth, requireStaff, async (req, res) => {
     if (error.code === '23503' || error.code === 'P0002') {
       return errorResponse(res, 422, 'INVALID_REFERENCE', 'A selected instructor or vehicle does not exist');
     }
-    const ruleCode = error.code === 'P0001' && TRIAL_RULE_ERRORS.get(error.message);
+    const ruleCode = error.code === 'P0001' && BOOKING_RULE_ERRORS.get(error.message);
     if (ruleCode) return errorResponse(res, 422, ruleCode, error.message);
 
     console.error('Trial booking failed:', error.code || 'TRIAL_BOOKING_ERROR');
