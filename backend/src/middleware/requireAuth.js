@@ -1,12 +1,5 @@
 const jwt = require('jsonwebtoken');
-const pool = require('../db/db.cjs');
-
-const FIND_ACTIVE_USER_QUERY = `
-SELECT id, full_name, phone, role, active
-FROM public.users
-WHERE id = $1
-LIMIT 1;
-`;
+const { readForAuth, isConnectionError, profileById, publicProfile } = require('../db/auth-read.cjs');
 
 const UNAUTHORIZED = { error: { message: 'Authentication required' } };
 
@@ -29,36 +22,37 @@ async function requireAuth(req, res, next) {
 
   let payload;
   try {
-    payload = jwt.verify(token, jwtSecret);
+    payload = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
   } catch {
     return res.status(401).json(UNAUTHORIZED);
   }
 
-  if (!payload || payload.sub === undefined || payload.sub === null || payload.sub === '') {
+  const subject = payload?.sub;
+  if (!['number', 'string'].includes(typeof subject) ||
+      !/^[1-9]\d*$/.test(subject) || Number(subject) > 2147483647) {
     return res.status(401).json(UNAUTHORIZED);
   }
 
   try {
-    const { rows } = await pool.query(FIND_ACTIVE_USER_QUERY, [payload.sub]);
+    const { rows } = await readForAuth(profileById, [subject]);
     const user = rows[0];
 
     if (!user || !user.active) {
       return res.status(401).json(UNAUTHORIZED);
     }
 
-    req.user = {
-      id: user.id,
-      full_name: user.full_name,
-      phone: user.phone,
-      role: user.role,
-    };
+    req.user = publicProfile(user);
 
     return next();
   } catch (err) {
     if (err && err.code === '22P02') {
       return res.status(401).json(UNAUTHORIZED);
     }
-    console.error('Auth lookup failed:', (err && err.code) || 'AUTH_ERROR');
+    if (isConnectionError(err)) {
+      console.error('Auth database unavailable:', err.code || 'CONNECTION_INTERRUPTED');
+      return res.status(503).json({ error: { code: 'AUTH_DB_UNAVAILABLE', message: 'Authentication is temporarily unavailable. Try again.' } });
+    }
+    console.error('Auth lookup failed:', err.code || err.name || 'AUTH_ERROR');
     return res.status(500).json({ error: { message: 'Failed to verify authentication' } });
   }
 }
