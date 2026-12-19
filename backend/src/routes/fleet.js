@@ -6,7 +6,7 @@ const requireAuth = require('../middleware/requireAuth');
 
 const router = express.Router();
 const roles = new Set(['owner', 'office', 'fleet']);
-const kinds = new Set(['breakdown', 'fuel', 'service', 'repair', 'insurance', 'puc', 'registration', 'other']);
+const kinds = new Set(['fine', 'breakdown', 'fuel', 'service', 'repair', 'insurance', 'puc', 'registration', 'other']);
 const fields = `id, vehicle_id, kind, occurred_at, due_on::text, amount,
   odometer, litres, details, resolved_at`;
 
@@ -187,15 +187,43 @@ async function breakdownResult(client, event, affectedIds, actor) {
     .map(({ instructor_user_id, ...slot }) => slot);
   return { ...event, reassigned, stranded };
 }
+const FINE_TRACE_FIELDS = `
+  SELECT e.amount, e.due_on::text, e.details, e.resolved_at, v.label AS vehicle_label, v.plate,
+         f.event_id, f.vehicle_id, f.occurred_at, f.slot_id, f.learner_id, f.staff_id,
+         CASE WHEN f.learner_id IS NOT NULL THEN 'learner'
+              WHEN f.staff_id IS NOT NULL THEN 'staff' ELSE 'unknown' END AS driver_type,
+         COALESCE(l.full_name, u.full_name) AS driver_name
+  FROM public.fine_trace f
+  LEFT JOIN public.learners l ON l.id=f.learner_id
+  LEFT JOIN public.users u ON u.id=f.staff_id
+  JOIN public.vehicle_events e ON e.id=f.event_id
+  JOIN public.vehicles v ON v.id=f.vehicle_id`;
+
+router.get('/fleet/fines', requireAuth, fleetOnly, async (req, res) => {
+  const { vehicle_id: id } = req.query;
+  if (id !== undefined && !validId(id)) {
+    return res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Provide a valid vehicle_id' } });
+  }
+  res.set('Cache-Control', 'private, no-store');
+  const { rows } = await pool.query(FINE_TRACE_FIELDS + `
+    WHERE ($1::int IS NULL OR f.vehicle_id=$1)
+    ORDER BY f.occurred_at DESC, f.event_id DESC`, [id ?? null]);
+  return res.json({ data: rows });
+});
+
 router.post('/vehicle-events', requireAuth, async (req, res) => {
   const {
     vehicle_id: id, kind, occurred_at: occurredAt = null, due_on: dueOn = null,
     amount = '0', odometer = null, litres = null, details = null,
   } = req.body || {};
   const breakdown = kind === 'breakdown';
+  const fine = kind === 'fine';
   const instructor = req.user.role === 'instructor';
   if (!roles.has(req.user.role) && !(instructor && breakdown)) {
     return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Vehicle event access denied' } });
+  }
+  if (fine && (!validTimestamp(occurredAt) || Date.parse(occurredAt) > Date.now())) {
+    return res.status(400).json({ error: { code: 'INVALID_FINE_TIME', message: 'Provide the actual incident time with a timezone offset' } });
   }
   if (!validId(id) || !kinds.has(kind) ||
       (occurredAt !== null && (!validTimestamp(occurredAt) || (breakdown && Date.parse(occurredAt) > Date.now()))) ||
@@ -214,7 +242,12 @@ router.post('/vehicle-events', requireAuth, async (req, res) => {
       SELECT id, $2, COALESCE($3::timestamptz, now()), $4, $5, $6, $7, $8
       FROM public.vehicles WHERE id=$1
       RETURNING ${fields}`, [id, kind, occurredAt, dueOn, amount, odometer, litres, details?.trim() || null]);
-    return breakdown ? breakdownResult(client, created, affectedIds, req.user) : created;
+    if (!created) return null;
+    if (breakdown) return breakdownResult(client, created, affectedIds, req.user);
+    if (!fine) return created;
+
+    const { rows: [trace] } = await client.query(FINE_TRACE_FIELDS + ' WHERE f.event_id=$1', [created.id]);
+    return { ...created, ...trace };
   });
   return event ? res.status(201).json({ data: event }) : notFound(res);
 });
