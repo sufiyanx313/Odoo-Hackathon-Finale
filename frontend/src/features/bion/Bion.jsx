@@ -120,7 +120,6 @@ export default function Bion({state,notice,decide,applied}) {
         <h2>{action==='approve'?'Approve move':'Decline move'}</h2>
         <p>Lesson #{move?.slotId} · {move&&time(move.start)} IST · {names[0]} → {names[1]}</p>
         <label>Reason<textarea required autoFocus value={reason} maxLength={300} onChange={e=>setReason(e.target.value)}/></label>
-        <small>Demo only. No live booking will change.</small>
         <div className="actions"><button type="button" className="secondary" onClick={()=>dialog.current.close()}>Cancel</button>
           <button className="primary" disabled={!reason.trim()}>Confirm {action==='approve'?'approval':'decline'}</button></div>
       </form>
