@@ -5,17 +5,200 @@ const requireAuth = require('../middleware/requireAuth');
 
 const router = express.Router();
 
-const ALLOWED_ROLES = new Set(['owner', 'office']);
+const STAFF_ROLES = new Set(['owner', 'office']);
+const LEARNER_VIEW_ROLES = new Set(['owner', 'office', 'instructor']);
 const ALLOWED_VEHICLE_TYPES = new Set(['car', 'scooter']);
 const ALLOWED_SOURCES = new Set(['call', 'walk_in', 'whatsapp']);
 const ISO_OFFSET_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
-const FIND_LEARNERS_QUERY = `
+const FIND_LEARNERS_STAFF_QUERY = `
 SELECT id, full_name, phone
 FROM public.learners
 WHERE strpos(phone, $1) > 0
+   OR lower(left(full_name, length($1))) = lower($1)
 ORDER BY id ASC
 LIMIT 50;
+`;
+
+const FIND_LEARNERS_INSTRUCTOR_QUERY = `
+SELECT id, full_name
+FROM public.learners
+WHERE lower(left(full_name, length($1))) = lower($1)
+ORDER BY id ASC
+LIMIT 50;
+`;
+
+const FULL_TIMELINE_QUERY = `
+SELECT type, id, occurred_at, details
+FROM (
+  SELECT
+    'enquiry'::text AS type,
+    e.id,
+    e.created_at AS occurred_at,
+    jsonb_build_object(
+      'source', e.source,
+      'follow_up_at', e.follow_up_at,
+      'lost_at', e.lost_at
+    ) AS details
+  FROM public.enquiries e
+  WHERE e.learner_id = $1
+
+  UNION ALL
+
+  SELECT
+    'trial'::text AS type,
+    s.id,
+    s.starts_at AS occurred_at,
+    jsonb_build_object(
+      'status', s.status,
+      'starts_at', s.starts_at,
+      'ends_at', s.ends_at,
+      'result', s.result
+    ) AS details
+  FROM public.slots s
+  WHERE s.learner_id = $1
+    AND s.kind = 'trial'
+
+  UNION ALL
+
+  SELECT
+    'lesson'::text AS type,
+    s.id,
+    COALESCE(s.ends_at, s.starts_at) AS occurred_at,
+    jsonb_build_object(
+      'status', s.status,
+      'starts_at', s.starts_at,
+      'ends_at', s.ends_at,
+      'taught_minutes', s.taught_minutes,
+      'result', s.result
+    ) AS details
+  FROM public.slots s
+  WHERE s.learner_id = $1
+    AND s.kind = 'lesson'
+    AND s.status = 'completed'
+
+  UNION ALL
+
+  SELECT
+    'enrollment'::text AS type,
+    en.id,
+    en.joined_at AS occurred_at,
+    jsonb_build_object(
+      'course_id', en.course_id,
+      'status', en.status
+    ) AS details
+  FROM public.enrollments en
+  WHERE en.learner_id = $1
+
+  UNION ALL
+
+  SELECT
+    'licence'::text AS type,
+    lt.id,
+    lt.ll_issued::timestamptz AS occurred_at,
+    jsonb_build_object(
+      'milestone', 'll_issued',
+      'stage', lt.stage,
+      'application_ref', lt.application_ref,
+      'll_number', lt.ll_number,
+      'eligible_on', lt.eligible_on,
+      'expires_on', lt.expires_on,
+      'dl_number', lt.dl_number
+    ) AS details
+  FROM public.licence_tracker lt
+  WHERE lt.learner_id = $1
+    AND lt.ll_issued IS NOT NULL
+
+  UNION ALL
+
+  SELECT
+    'licence'::text AS type,
+    lt.id,
+    lt.ll_test_at AS occurred_at,
+    jsonb_build_object(
+      'milestone', 'll_test_at',
+      'stage', lt.stage,
+      'application_ref', lt.application_ref,
+      'll_number', lt.ll_number
+    ) AS details
+  FROM public.licence_tracker lt
+  WHERE lt.learner_id = $1
+    AND lt.ll_test_at IS NOT NULL
+
+  UNION ALL
+
+  SELECT
+    'licence'::text AS type,
+    lt.id,
+    lt.next_test AS occurred_at,
+    jsonb_build_object(
+      'milestone', 'next_test',
+      'stage', lt.stage,
+      'days_left', lt.days_left,
+      'dl_number', lt.dl_number
+    ) AS details
+  FROM public.licence_tracker lt
+  WHERE lt.learner_id = $1
+    AND lt.next_test IS NOT NULL
+
+  UNION ALL
+
+  SELECT
+    'bill'::text AS type,
+    b.id,
+    b.issued_at AS occurred_at,
+    jsonb_build_object(
+      'bill_no', b.bill_no,
+      'enrollment_id', b.enrollment_id,
+      'due_on', b.due_on,
+      'total', b.total,
+      'paid', b.paid,
+      'outstanding', b.outstanding
+    ) AS details
+  FROM public.bills b
+  JOIN public.enrollments en ON en.id = b.enrollment_id
+  WHERE en.learner_id = $1
+) timeline
+ORDER BY occurred_at DESC NULLS LAST, type ASC, id DESC;
+`;
+
+const TRAINING_TIMELINE_QUERY = `
+SELECT type, id, occurred_at, details
+FROM (
+  SELECT
+    'trial'::text AS type,
+    s.id,
+    s.starts_at AS occurred_at,
+    jsonb_build_object(
+      'status', s.status,
+      'starts_at', s.starts_at,
+      'ends_at', s.ends_at,
+      'result', s.result
+    ) AS details
+  FROM public.slots s
+  WHERE s.learner_id = $1
+    AND s.kind = 'trial'
+
+  UNION ALL
+
+  SELECT
+    'lesson'::text AS type,
+    s.id,
+    COALESCE(s.ends_at, s.starts_at) AS occurred_at,
+    jsonb_build_object(
+      'status', s.status,
+      'starts_at', s.starts_at,
+      'ends_at', s.ends_at,
+      'taught_minutes', s.taught_minutes,
+      'result', s.result
+    ) AS details
+  FROM public.slots s
+  WHERE s.learner_id = $1
+    AND s.kind = 'lesson'
+    AND s.status = 'completed'
+) timeline
+ORDER BY occurred_at DESC NULLS LAST, type ASC, id DESC;
 `;
 
 const SET_AUDIT_CONTEXT_QUERY = `
@@ -101,8 +284,15 @@ LIMIT 1;
 `;
 
 function requireStaff(req, res, next) {
-  if (!req.user || !ALLOWED_ROLES.has(req.user.role)) {
+  if (!req.user || !STAFF_ROLES.has(req.user.role)) {
     return res.status(403).json({ error: { message: 'Owner or office access required' } });
+  }
+  return next();
+}
+
+function requireLearnerViewer(req, res, next) {
+  if (!req.user || !LEARNER_VIEW_ROLES.has(req.user.role)) {
+    return res.status(403).json({ error: { message: 'Access denied' } });
   }
   return next();
 }
@@ -138,17 +328,22 @@ async function safeRollback(client) {
   }
 }
 
-router.use(requireAuth, requireStaff);
+router.use(requireAuth);
 
-// GET /api/v1/learners?search=<phone>
-router.get('/learners', async (req, res) => {
-  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-  if (!search) {
+// GET /api/v1/learners?search=<phone-or-name-prefix>
+router.get('/learners', requireLearnerViewer, async (req, res) => {
+  const rawSearch = req.query.search;
+  if (typeof rawSearch !== 'string' || !rawSearch.trim()) {
     return res.status(400).json({ error: { message: 'search query parameter is required' } });
   }
 
+  const search = rawSearch.trim();
+  const query = STAFF_ROLES.has(req.user.role)
+    ? FIND_LEARNERS_STAFF_QUERY
+    : FIND_LEARNERS_INSTRUCTOR_QUERY;
+
   try {
-    const { rows } = await pool.query(FIND_LEARNERS_QUERY, [search]);
+    const { rows } = await pool.query(query, [search]);
     return res.status(200).json({ data: rows });
   } catch (err) {
     console.error('Failed to search learners:', (err && err.code) || 'LEARNER_SEARCH_ERROR');
@@ -156,8 +351,36 @@ router.get('/learners', async (req, res) => {
   }
 });
 
-// POST /api/v1/enquiries
-router.post('/enquiries', async (req, res) => {
+// GET /api/v1/learners/:id/timeline
+router.get('/learners/:id/timeline', requireLearnerViewer, async (req, res) => {
+  const rawId = req.params.id;
+  if (!POSITIVE_INT_REGEX.test(rawId)) {
+    return res.status(400).json({ error: { message: 'Learner ID must be a positive integer' } });
+  }
+
+  const learnerId = Number(rawId);
+  const timelineQuery = STAFF_ROLES.has(req.user.role)
+    ? FULL_TIMELINE_QUERY
+    : TRAINING_TIMELINE_QUERY;
+
+  try {
+    const learnerRes = await pool.query('SELECT id FROM public.learners WHERE id = $1 LIMIT 1;', [
+      learnerId,
+    ]);
+    if (learnerRes.rowCount === 0) {
+      return res.status(404).json({ error: { message: 'Learner not found' } });
+    }
+
+    const { rows } = await pool.query(timelineQuery, [learnerId]);
+    return res.status(200).json({ data: rows });
+  } catch (err) {
+    console.error('Failed to load learner timeline:', (err && err.code) || 'TIMELINE_ERROR');
+    return res.status(500).json({ error: { message: 'Failed to load learner timeline' } });
+  }
+});
+
+// POST /api/v1/enquiries (owner/office only)
+router.post('/enquiries', requireStaff, async (req, res) => {
   const body = req.body || {};
   const {
     learner_id: learnerId,
@@ -310,8 +533,8 @@ router.post('/enquiries', async (req, res) => {
   }
 });
 
-// GET /api/v1/enquiries?due=today
-router.get('/enquiries', async (req, res) => {
+// GET /api/v1/enquiries?due=today (owner/office only)
+router.get('/enquiries', requireStaff, async (req, res) => {
   if (req.query.due !== 'today') {
     return res.status(400).json({ error: { message: 'Query parameter due=today is required' } });
   }
@@ -325,8 +548,8 @@ router.get('/enquiries', async (req, res) => {
   }
 });
 
-// PATCH /api/v1/enquiries/:id/lost
-router.patch('/enquiries/:id/lost', async (req, res) => {
+// PATCH /api/v1/enquiries/:id/lost (owner/office only)
+router.patch('/enquiries/:id/lost', requireStaff, async (req, res) => {
   const enquiryId = req.params.id;
   const requestId = getRequestId(req);
   const client = await pool.connect();
@@ -364,4 +587,3 @@ router.patch('/enquiries/:id/lost', async (req, res) => {
 });
 
 module.exports = router;
-
