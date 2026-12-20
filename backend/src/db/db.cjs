@@ -1,7 +1,4 @@
-const path = require('path');
-const dotenv = require('dotenv');
-
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+require('../config.cjs');
 
 const websocket = process.env.DATABASE_TRANSPORT === 'neon-websocket';
 const { Pool } = websocket ? require('@neondatabase/serverless') : require('pg');

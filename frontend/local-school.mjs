@@ -41,7 +41,7 @@ try{
  const appPass=secret()
  await pool.query("ALTER ROLE firstgear_app PASSWORD '"+appPass+"'")
  await pool.end()
- const env={...process.env,JWT_SECRET:secret(),REDIS_URL:'',DATABASE_URL:'postgres://firstgear_app:'+appPass+'@127.0.0.1:'+port+'/postgres',DATABASE_TRANSPORT:'pg',
+ const env={...process.env,API_HOST:'127.0.0.1',SESSION_COOKIE_SECURE:'false',NODE_ENV:'production',JWT_SECRET:secret(),REDIS_URL:'',DATABASE_URL:'postgres://firstgear_app:'+appPass+'@127.0.0.1:'+port+'/postgres',DATABASE_TRANSPORT:'pg',
  RUN_WORKER:'false',ERP_PORT:'5402',IDENTITY_PORT:'5401',GATEWAY_PORT:'5400',UPLOAD_DIR:resolve('test-results/demo-documents')}
  for(const name of ['erp','identity','gateway'])children.push(spawn(process.execPath,['../backend/src/services/'+name+'.js'],{env,stdio:'inherit',windowsHide:true}))
  await new Promise(r=>setTimeout(r,2200))

@@ -13,21 +13,27 @@ export const stamp=d=>d?date(d)+' · '+clock(d):'—'
 export const rupees=n=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2})
 export const words=s=>String(s??'').replaceAll('_',' ').replace(/\b(ll|dl|rto|id)\b/gi,c=>c.toUpperCase()).replace(/^./,c=>c.toUpperCase())
 export const initials=s=>s.trim().split(/\s+/).slice(0,2).map(t=>t[0]).join('').toUpperCase()
-export function useRead(path){
+export function useLearnerSearch(value){
+  const term=value.trim()
+  return useRead(term?'/learners?search='+encodeURIComponent(term):null,250)
+}
+export function useRead(path,delay=0){
   const {api}=useAuth()
   const {revision}=useLive()
   const [state,set]=useState({})
   const [attempt,again]=useState(0)
   useEffect(()=>{
-    if(!path)return
+    if(!path){set({});return}
     let current=true
     const controller=new AbortController()
-    set(old=>old.path===path?{...old,pending:true}:{path,pending:true})
-    api.get(path,{signal:controller.signal,timeout:path==='/workspace/suggestions'?26000:16000}).then(data=>{
+    set(old=>!delay&&old.path===path?{...old,pending:true}:{path,pending:true})
+    const load=()=>api.get(path,{signal:controller.signal,timeout:path==='/workspace/suggestions'?26000:16000}).then(data=>{
       if(current)set({path,data})
     }).catch(error=>{if(current)set({path,error:error.message})})
-    return ()=>{current=false;controller.abort()}
-  },[api,path,revision,attempt])
+    const timer=delay?setTimeout(load,delay):null
+    if(!delay)load()
+    return ()=>{current=false;clearTimeout(timer);controller.abort()}
+  },[api,path,revision,attempt,delay])
   return {...(path&&state.path===path?state:{}),retry:()=>again(a=>a+1)}
 }
 export function Load({q,children}){

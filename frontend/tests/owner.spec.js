@@ -116,7 +116,7 @@ test('only Analyse starts a two-second scan and editing cancels a pending result
   expect(requests).toBe(0)
   await analyse.click()
   await expect(scan).toBeVisible()
-  await expect(scan.locator('.growthLine')).toHaveCSS('animation-name','drawGrowth')
+  await expect(scan.locator('.analysisDots i').first()).toHaveCSS('animation-name','bounceDot')
   await expect(page.getByRole('button',{name:'Analysing…'})).toBeDisabled()
   await page.waitForTimeout(350)
   await learners.fill('8')
@@ -137,7 +137,7 @@ test('only Analyse starts a two-second scan and editing cancels a pending result
   await page.emulateMedia({reducedMotion:'reduce'})
   await learners.fill('9')
   await analyse.click()
-  await expect(scan.locator('.growthLine')).toHaveCSS('animation-name','none')
+  await expect(scan.locator('.analysisDots i').first()).toHaveCSS('animation-name','none')
   await expect(output).toHaveText('+₹67,500')
 })
 

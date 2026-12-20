@@ -1,3 +1,4 @@
+require('../config.cjs');
 const express = require('express');
 
 const port = Number(process.env.IDENTITY_PORT) || 4001;

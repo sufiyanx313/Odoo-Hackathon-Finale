@@ -1,11 +1,11 @@
 import {Payment,Extras} from './Actions'
-import {useRef,useState,useEffect} from 'react'
+import {useRef,useState} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
 import {Plus,ArrowUpRight,BookOpen,Users,CalendarDays,ChevronRight,Car,PhoneCall,ChartNoAxesCombined} from 'lucide-react'
 import {useAuth} from '../portal/Access'
 import {Signature} from '../portal/Intake'
 import DrivingMap from '../features/DrivingMap'
-import {Load,Window,Jump,Sheet,Field,Table,Empty,Export,useRead,useLive,rupees,day,clock,stamp,date,words,initials} from './common'
+import {Load,Window,Jump,Sheet,Field,Table,Empty,Export,useLearnerSearch,useRead,useLive,rupees,day,clock,stamp,date,words,initials} from './common'
 import {Booking,Progress,ScheduleLesson} from './Training'
 import {WeekChart,SplitChart} from './Charts'
 
@@ -59,9 +59,10 @@ export function Courses(){
 function EnquiryForm({courses,course,close,saved}){
   const {api}=useAuth()
   const [phone,set]=useState('')
-  const matches=useRead(phone.length>=10?'/learners?search='+encodeURIComponent(phone):null)
+  const validPhone=/^[0-9]{10,15}$/.test(phone)
+  const matches=useLearnerSearch(validPhone?phone:'')
   const [existing,pick]=useState('')
-  return <Window title="New enquiry" wide close={close} submit="Save enquiry" disabled={!courses.length||phone.length<10||!!matches.pending} save={async f=>{
+  return <Window title="New enquiry" wide close={close} submit="Save enquiry" disabled={!courses.length||!validPhone||!matches.data||!!matches.pending} save={async f=>{
     const selected=courses.find(c=>c.id===+f.course)
     if(!selected||!existing&&!f.name?.trim())throw Error('Enter the learner’s name and course.')
     const lead=await api.post('/enquiries',{
@@ -75,7 +76,7 @@ function EnquiryForm({courses,course,close,saved}){
       <Field label="Phone" name="phone" type="tel" required pattern="[0-9]{10,15}" value={phone} onChange={e=>{set(e.target.value);pick('')}}/>
       <Field label="Learner name" name="name" required disabled={!!existing} key={existing} defaultValue={matches.data?.find(l=>l.id===+existing)?.full_name||''}/>
     </div>
-    {phone.length>=10&&<Load q={matches}>{items=>items.length>0&&<Field label="Matching records" options={[{label:'Create a separate learner',value:''},...items.map(l=>({label:l.full_name+' · '+l.phone,value:l.id}))]} value={existing} onChange={e=>pick(e.target.value)}/>}</Load>}
+    {validPhone&&<Load q={matches}>{items=>items.length>0&&<Field label="Matching records" options={[{label:'Create a separate learner',value:''},...items.map(l=>({label:l.full_name+' · '+l.phone,value:l.id}))]} value={existing} onChange={e=>pick(e.target.value)}/>}</Load>}
     <div className="fields"><Field label="Course" name="course" defaultValue={course} options={courses.map(c=>({value:c.id,label:c.name}))}/>
       <Field label="Source" name="source" options={[{label:'Call',value:'call'},{label:'Walk-in',value:'walk_in'},{label:'WhatsApp',value:'whatsapp'}]}/>
     </div>
@@ -161,11 +162,10 @@ function History({person}){
 export function Learners(){
   const {state}=useLocation()
   const [search,set]=useState(state?.search||state?.person?.full_name||'')
-  const [term,find]=useState(search)
+  const term=search.trim()
   const [person,select]=useState(state?.person)
   const [view,tab]=useState('Timeline')
-  useEffect(()=>{const timer=setTimeout(()=>find(search.trim()),250);return()=>clearTimeout(timer)},[search])
-  const q=useRead(term?'/learners?search='+encodeURIComponent(term):null)
+  const q=useLearnerSearch(term)
   return <div className="peopleGrid"><Sheet title="Learner directory"><div className="inside"><input type="search" aria-label="Find learner" placeholder="Name or phone" value={search} onChange={e=>{set(e.target.value);select(null)}}/></div>
     {term&&<Load q={q}>{items=>items.length?items.map(l=><button key={l.id} className="jump" aria-pressed={person?.id===l.id} onClick={()=>{select(l);tab('Timeline')}}><i>{initials(l.full_name)}</i><span>{l.full_name}<small>{l.phone}</small></span><ChevronRight size={16}/></button>):<Empty>No matching learners</Empty>}</Load>}
   </Sheet>

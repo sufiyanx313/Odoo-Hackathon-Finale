@@ -63,12 +63,7 @@
 .live .brief{background:#fff;margin:0;padding:24px}
 .live .brief p{line-height:1.65;margin-top:12px;color:#244457}
 .brief span{animation:wordIn .18s both}
-.analysisDots{display:flex;gap:8px;margin-bottom:15px}
-.analysisDots i{background:#9eeacc;width:9px;height:9px;border-radius:50%;animation:bounceDot .9s ease-in-out infinite}
-.analysisDots i:nth-child(2){animation-delay:.12s}
-.analysisDots i:nth-child(3){animation-delay:.24s}
 .live .scanning p{color:#d3ede9;padding:10px 24px;font-size:14px}
-@keyframes bounceDot{50%{translate:0 -10px}}
 .live .demandLine{grid-template-columns:minmax(80px,1fr) minmax(30px,1fr) auto;overflow-wrap:anywhere}
 .demandLine meter{min-width:0}
 @keyframes wordIn{from{opacity:0}to{opacity:1}}

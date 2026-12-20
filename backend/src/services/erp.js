@@ -1,3 +1,4 @@
+require('../config.cjs');
 const express = require('express');
 
 const port = Number(process.env.ERP_PORT) || 4002;

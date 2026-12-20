@@ -1,9 +1,9 @@
 import {Vehicle,FleetIssues,BreakdownImpact,Leave} from './Actions'
-import {useEffect,useState} from 'react'
+import {useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ArrowRight,ChevronRight,CalendarDays,BookOpen,Car,ClipboardCheck} from 'lucide-react'
 import {useAuth} from '../portal/Access'
-import {Load,Sheet,Window,Field,Empty,Table,Jump,Export,useRead,useLive,day,date,stamp,clock,words,rupees} from './common'
+import {Load,Sheet,Window,Field,Empty,Table,Jump,Export,useLearnerSearch,useRead,useLive,day,date,stamp,clock,words,rupees} from './common'
 import DrivingMap from '../features/DrivingMap'
 import {SplitChart} from './Charts'
 
@@ -14,19 +14,15 @@ export function ScheduleLesson({initialDay}){
 }
 function LessonPicker({initialDay,close}){
   const [search,write]=useState('')
-  const [term,find]=useState('')
+  const term=search.trim()
   const [person,pick]=useState(null)
   const [course,choose]=useState(null)
-  useEffect(()=>{
-    const timer=setTimeout(()=>find(search.trim()),250)
-    return ()=>clearTimeout(timer)
-  },[search])
-  const matches=useRead(!person&&term?'/learners?search='+encodeURIComponent(term):null)
+  const matches=useLearnerSearch(person?'':term)
   const progress=useRead(person?'/learners/'+person.id+'/progress':null)
   if(course)return <Booking enrollment={course.enrollment_id} initialDay={initialDay} context={person.full_name+' · '+course.course_name} close={close}/>
   return <Window title="Schedule lesson" close={close}>
     <Field label="Find learner" type="search" placeholder="Name or phone" value={search} onChange={e=>{write(e.target.value);pick(null)}}/>
-    {!person&&term&&term===search.trim()&&<Load q={matches}>{list=>list.length?list.map(l=>
+    {!person&&term&&<Load q={matches}>{list=>list.length?list.map(l=>
       <button type="button" className="jump" key={l.id} onClick={()=>pick(l)}><span>{l.full_name}<small>{l.phone}</small></span><ChevronRight size={16}/></button>
     ):<Empty>No matching learners</Empty>}</Load>}
     {person&&<><div className="line"><b>{person.full_name}</b><button type="button" className="link" onClick={()=>pick(null)}>Change</button></div>

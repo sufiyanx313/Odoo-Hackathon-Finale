@@ -6,7 +6,7 @@ Run `node frontend/local-school.mjs` with Docker Desktop, postgres:16 and both n
 
 ## Connected mode
 
-Follow the [local setup](../README.md). Leave VITE_USE_FIXTURES unset or false. The application sends phone and password to /auth/login, then obtains the account from /auth/me. The token stays in memory. A refresh requires signing in again. Only display preferences persist in local storage. The backend must provision credentials for each role. An account can exist without a password or a learner link.
+Follow the [local setup](../README.md). Leave VITE_USE_FIXTURES unset or false. The application sends phone and password to /auth/login, then obtains the account from /auth/me. The browser keeps the one-day token in an HttpOnly, SameSite=Strict cookie. Tabs on the same origin share a random cookie selector in localStorage. The selector alone cannot authenticate a request. Each tab verifies the account with /auth/me on reload. Signing out clears the shared selector, requests cookie removal and resets other open tabs. Learner searches wait for 250 ms of idle time and cancel superseded requests. Serve the UI and API on the same origin. Use HTTPS with the default Secure cookie setting. For local HTTP testing on loopback only, set SESSION_COOKIE_SECURE=false in the identity service and combined server. The backend must provision credentials for each role. An account can exist without a password or a learner link.
 
 Use Ctrl+K for quick access. Office staff can select a course, enter a new enquiry, select an existing match if appropriate, and open its timeline. Progress opens the booking action. Confirmations and uploads use the existing ERP routes. The invoice display reads the returned tax, government, school, paid, total and outstanding fields. The profile menu supports display preferences, sign-out and owner creation of office accounts.
 
@@ -20,7 +20,7 @@ Suggested values come from the owner-only /workspace/suggestions query. The most
 
 - Run `node --test backend/test/bion-engine/engine.test.cjs backend/test/bion-engine/growth.test.cjs` from the project root.
 - Run `npm --prefix frontend run test:ui` for the explicit fixture suite, then `npm --prefix frontend run build`.
-- The separate `node frontend/smoke.mjs` integration test needs desktop Chrome, Docker with postgres:16 and the checked-in database/INSTALL.sql. It creates a disposable database, runs the gateway on 5490, Identity and ERP on 5491 and 5492, and the UI on 5493. It uses generated test credentials. Its schema is not a substitute for Neon migration testing.
+- The separate `node frontend/smoke.mjs` integration test needs desktop Chrome, Docker with postgres:16 and the checked-in database/INSTALL.sql. It creates a disposable database, runs the gateway on 5410, Identity and ERP on 5411 and 5412, and the UI on 5413. It uses generated test credentials. Its schema is not a substitute for Neon migration testing.
 
 ## Isolated fixture mode
 

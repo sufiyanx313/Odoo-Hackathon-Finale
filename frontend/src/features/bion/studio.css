@@ -35,11 +35,14 @@
 .studio .analyse{margin-top:19px}
 .awaiting{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:#f5f9f7;color:#537267;font-weight:500}
 .growthArrow{width:78px;color:#acf5c9;margin-bottom:9px}
-.growthLine{stroke-dasharray:100 100;animation:drawGrowth 1.3s ease-in-out both}
+.analysisDots{display:flex;gap:8px;margin-bottom:15px}
+.analysisDots i{background:#9eeacc;width:9px;height:9px;border-radius:50%;animation:bounceDot .9s ease-in-out infinite}
+.analysisDots i:nth-child(2){animation-delay:.12s}
+.analysisDots i:nth-child(3){animation-delay:.24s}
+@keyframes bounceDot{50%{translate:0 -10px}}
 .growthTip{animation:showTip .22s 1.16s both}
 .scanLabel{margin:13px 0 10px;font-size:11px;font-weight:610;text-transform:uppercase;letter-spacing:.16em;color:#97f4c4}
 .scanning blockquote{font:550 17px/1.45 var(--display);letter-spacing:-.02em;max-width:300px;padding:0 12px;text-wrap:balance}
-@keyframes drawGrowth{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @keyframes showTip{from{opacity:0}to{opacity:1}}
 @keyframes raiseReadout{from{opacity:0;transform:translateY(7px)}}
 @keyframes revealPanel{from{opacity:.78}}

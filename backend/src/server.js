@@ -1,3 +1,4 @@
+require('./config.cjs');
 const express = require('express');
 const identityRouter = require('./routes/identity');
 const coursesRouter = require('./routes/courses');
@@ -5,6 +6,7 @@ const enquiriesRouter = require('./routes/enquiries');
 const trialsRouter = require('./routes/trials');
 
 const app = express();
+require('./middleware/apiSecurity')(app);
 const port = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
@@ -29,7 +31,7 @@ app.use('/api/v1', require('./routes/rto'));
 app.use('/api/v1', enquiriesRouter);
 app.use('/api/v1', trialsRouter);
 
-app.listen(port, () => {
+app.listen(port, process.env.API_HOST || '127.0.0.1', () => {
   require('./worker/notifier').startNotifier();
   console.log(`FirstGear backend listening on port ${port}`);
 });

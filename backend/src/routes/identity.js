@@ -7,6 +7,7 @@ const { readForAuth, isConnectionError, profileByPhone, publicProfile } = requir
 const { validPassword, hashPassword } = require('../db/password.cjs');
 const requireAuth = require('../middleware/requireAuth');
 
+const { cookieName, options } = require('../middleware/browserSession');
 const router = express.Router();
 
 const CREATE_OFFICE_USER_QUERY = `
@@ -68,6 +69,10 @@ router.post('/auth/login', async (req, res) => {
       return res.status(401).json(INVALID_CREDENTIALS);
     }
 
+    const name = cookieName(req);
+    if (name && req.body.expectedRole && req.body.expectedRole !== user.role) {
+      return res.status(403).json({ error: { message: 'Select the role assigned to this account.' } });
+    }
     phase = 'token signing';
     const token = jwt.sign(
       { sub: user.id, role: user.role },
@@ -75,6 +80,10 @@ router.post('/auth/login', async (req, res) => {
       { algorithm: 'HS256', expiresIn: '1d' }
     );
 
+    if (name) {
+      res.cookie(name, token, { ...options, maxAge: 86400000 });
+      return res.status(200).json({ data: { user: publicProfile(user) } });
+    }
     return res.status(200).json({
       data: {
         token,
@@ -89,6 +98,12 @@ router.post('/auth/login', async (req, res) => {
     console.error('Login failed during ' + phase + ':', err.code || err.name || 'AUTH_ERROR');
     return res.status(500).json({ error: { message: 'Failed to process login' } });
   }
+});
+
+router.post('/auth/logout', (req, res) => {
+  const name = cookieName(req);
+  if (name) res.clearCookie(name, options);
+  res.status(200).json({ data: { signedOut: true } });
 });
 
 // GET /api/v1/auth/me

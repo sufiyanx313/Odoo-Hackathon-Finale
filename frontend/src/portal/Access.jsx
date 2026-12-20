@@ -22,28 +22,83 @@ export const useAuth=()=>useContext(Auth)
 export function AuthProvider({children}){
   const [role,choose]=useState(null)
   const [user,setUser]=useState(null)
-  const token=useRef(null)
+  const live=import.meta.env.VITE_USE_FIXTURES!=='true'
+  const key='fg:session'
+  const [initial]=useState(()=>live?localStorage.getItem(key)||sessionStorage.getItem(key):null)
+  const session=useRef(initial)
+  const [restoring,restore]=useState(session.current?'loading':null)
   const navigate=useNavigate()
-  function logout(){token.current=null;setUser(null);choose(null);navigate('/',{replace:true})}
-  const [api]=useState(()=>createClient(()=>token.current,logout))
+  function forget(){
+    if(live&&localStorage.getItem(key)===session.current)localStorage.removeItem(key)
+    session.current=null
+    setUser(null)
+    choose(null)
+    restore(null)
+    navigate('/',{replace:true})
+  }
+  const [api]=useState(()=>createClient(()=>session.current,forget))
   useEffect(()=>{
-    const deny=()=>navigate('/403')
-    window.addEventListener('firstgear:forbidden',deny)
-    return ()=>window.removeEventListener('firstgear:forbidden',deny)
-  },[navigate])
+    if(!live)return
+    // Migrate the previous tab-only selector. The token stays in the HttpOnly cookie.
+    if(sessionStorage.getItem(key)){
+      if(!localStorage.getItem(key)&&session.current)localStorage.setItem(key,session.current)
+      sessionStorage.removeItem(key)
+    }
+    function sync(){
+      // Discard the previous user's page state when another tab changes accounts.
+      if(localStorage.getItem(key)!==session.current)window.location.replace('/')
+    }
+    window.addEventListener('storage',sync)
+    window.addEventListener('pageshow',sync)
+    sync()
+    return ()=>{
+      window.removeEventListener('storage',sync)
+      window.removeEventListener('pageshow',sync)
+    }
+  },[live])
+  function logout(){
+    const id=session.current
+    if(id)api.post('/auth/logout',{}, {headers:{'X-FirstGear-Session':id}}).catch(()=>{})
+    forget()
+  }
+  useEffect(()=>{
+    if(restoring!=='loading')return
+    let active=true
+    api.get('/auth/me').then(account=>{
+      if(!active)return
+      if(!Object.hasOwn(roles,account.role))return forget()
+      setUser(account)
+      choose(account.role)
+      restore(null)
+    }).catch(error=>{
+      if(active&&error.status!==401)restore('retry')
+    })
+    return ()=>{active=false}
+  },[api,restoring])
   function login(id){choose(id);navigate(home(id),{replace:true})}
   async function authenticate(phone,password,expectedRole){
-    const session=await api.post('/auth/login',{phone:phone.trim(),password})
-    if(!session?.token)throw Error('Sign in failed.')
-    token.current=session.token
+    const id=crypto.randomUUID()
+    const headers={'X-FirstGear-Session':id}
+    await api.post('/auth/login',{phone:phone.trim(),password,expectedRole},{headers})
     try{
-      const account=await api.get('/auth/me')
+      const account=await api.get('/auth/me',{headers})
       if(!Object.hasOwn(roles,account.role))throw Error('Unknown account role.')
       if(expectedRole&&account.role!==expectedRole)throw Error('Select the role assigned to this account.')
+      localStorage.setItem(key,id)
+      session.current=id
       setUser(account)
       login(account.role)
-    }catch(error){token.current=null;throw error}
+    }catch(error){
+      api.post('/auth/logout',{}, {headers}).catch(()=>{})
+      throw error
+    }
   }
+  if(restoring==='loading')return <main className="wrap" role="status">Restoring your session...</main>
+  if(restoring==='retry')return <main className="wrap">
+    <p role="alert">Could not reach the school service.</p>
+    <button className="primary" onClick={()=>restore('loading')}>Retry</button>
+    <button className="secondary" onClick={logout}>Sign out</button>
+  </main>
   return <Auth.Provider value={{role,login,logout,api,user,authenticate}}>{children}</Auth.Provider>
 }
 export function Brand({to}){
