@@ -3,6 +3,7 @@ import {useEffect,useState,useRef} from 'react'
 import {NavLink, Link, useParams, useNavigate, Navigate} from 'react-router-dom'
 import {ArrowUpRight,RotateCcw,CalendarClock,TrendingUp,Car,UserRoundPlus,ReceiptText,GraduationCap,Tag,UsersRound,ChevronRight} from 'lucide-react'
 import Scanning from './Scanning'
+import {Brief,Evidence} from './Brief'
 import './studio.css'
 
 const fee=['fee','Course fee (₹)',7500,1]
@@ -116,7 +117,7 @@ function Calculator({model,draft,set,school,live}){
     if(window.matchMedia('(max-width:680px)').matches)panel.current.scrollIntoView({block:'nearest'})
   }
   const invalid=fields.find(([k,,,min=0,max=1000000])=>values[k]===''||!Number.isSafeInteger(+values[k])||+values[k]<min||+values[k]>max)
-  const body=JSON.stringify({key:model,thirdSkill:lbl.hill,values:Object.fromEntries(fields.map(([k])=>[k,+values[k]]))})
+  const body=JSON.stringify({key:model,counts:manual?undefined:suggestion?.counts,thirdSkill:lbl.hill,values:Object.fromEntries(fields.map(([k])=>[k,+values[k]]))})
   useEffect(()=>{
     if(!submitted)return
     const controller=new AbortController()
@@ -154,10 +155,13 @@ function Calculator({model,draft,set,school,live}){
       <h2>{title}</h2>
       {live?<><div className="seg scenarioMode">{['Suggested','Manual simulation'].map((v,i)=><button key={v} aria-pressed={manual===!!i} disabled={!i&&!suggestion} onClick={()=>{submit(null);save(null);toggle(!!i)}}>{v}</button>)}</div>
         <p>{manual?sub:suggestion?.basis}</p>
+        {!manual&&<Evidence context={live.data.context} model={model} values={values} labels={lbl}/>}
         {live.error&&<p role="alert">{live.error}</p>}</>:<p>{sub}</p>}
+      <details key={String(manual)} className="modelInputs" open={manual}>
+      <summary>{manual?'Simulation inputs':'View figures and assumptions'}</summary>
       <div className="inputs">{fields.map(([key,label,,min=0,max=1000000])=><label key={key}>{label}
         <input type="number" inputMode="numeric" required readOnly={!manual} placeholder="—" value={values[key]} min={min} max={max} onChange={e=>edit({...values,[key]:e.target.value})}/>
-      </label>)}</div>
+      </label>)}</div></details>
       {!live&&model==='leakage'&&<button className="link" onClick={()=>edit({...values,dues})}>Use school balance · {format(dues)}</button>}
       <button className="primary analyse" onClick={analyse} disabled={!!invalid||running}>
         {running?'Analysing…':'Analyse'}{!running&&<ChevronRight size={17}/>}
@@ -165,10 +169,13 @@ function Calculator({model,draft,set,school,live}){
       <details className="math"><summary>How it works</summary><p>{formula}</p></details>
     </section>
     <section ref={panel} aria-live="polite" className="impact">
-      {invalid&&!manual?<div className="awaiting">More data needed for {invalid[1]}.<button className="link" onClick={()=>toggle(true)}>Enter manually</button></div>:invalid?<p role="alert">{invalid[1]} needs a whole number from {invalid[3]??0} to {invalid[4]??1000000}.</p>:
-        running?<Scanning model={model}/>:!result?<div className="awaiting"><Icon size={35} strokeWidth={1.4}/>Scenario preview</div>:
+      {invalid&&!manual?<div className="awaiting"><Icon size={30}/><b>More records needed</b>
+        <p>{fields.filter(([k])=>values[k]==='').map(([,label])=>label).join(' · ')||invalid[1]}</p>
+        <button className="link" onClick={()=>toggle(true)}>Enter manually</button></div>:invalid?<p role="alert">{invalid[1]} needs a whole number from {invalid[3]??0} to {invalid[4]??1000000}.</p>:
+        running?<Scanning model={model}/>:!result?<div className="awaiting"><Icon size={35} strokeWidth={1.4}/>{manual?'Scenario preview':'What could improve?'}{!manual&&<p>{model==='workload'?'Can one transfer reduce the load gap?':models[model][3]}</p>}</div>:
         result.error?<p role="alert">Calculation failed. Select Analyse to retry.</p>:
-        model==='workload'?<Workload live={live} people={people} key={body} data={result.data}/>:<Impact data={result.data}/>}
+        <>{!manual&&<Brief model={model} suggestion={suggestion} context={live.data.context} data={result.data}/>}
+        {model==='workload'?<Workload live={live} people={people} key={body} data={result.data}/>:<Impact data={result.data}/>}</>}
     </section>
   </>
 }

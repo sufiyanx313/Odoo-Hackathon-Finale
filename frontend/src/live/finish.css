@@ -1,0 +1,93 @@
+:root{
+  --accent:#066b65;
+  --line:#dce5e9;
+  --muted:#536979;
+  color:#152e40;
+  background:#f4f7fa;
+}
+.accountLogin{background:#f4f7fa}
+.accountLogin .loginBox{align-content:center;gap:24px}
+.liveBar .avatar,.live .identity .avatar{background:#17394b;color:#caffef}
+.live .morning,.live .studio .outcome,.live .studio .scanning{
+  background:radial-gradient(ellipse at 95% 5%,#186862,transparent 65%),linear-gradient(110deg,#112e43,#164450);
+}
+.live .sheet,.live .studio,.live .figures>a,.accountLogin .loginRoles label{
+  box-shadow:0 4px 12px #18394b04,0 12px 32px #18394b05;
+}
+.live .sheet+.sheet{margin-top:16px}
+.live .flow>.sheet+.sheet{margin-top:0}
+.live .sheet>.line,.live .sheet th{background:#f9fbfc}
+.live .schoolnav a.active{border-color:var(--accent);color:var(--accent)}
+.live .primary,.accountLogin .primary{background:#086b65;color:white}
+.live .heroActions .primary{background:#fff;color:#13473f}
+.live .jump i,.live .badge,.live .studio aside a.active{background:#e3f4ef;color:#095a55}
+.live .badge.openEvent{background:#fff0dc;color:#87400f}
+.live .figures>a{background:white;padding:16px;border:1px solid var(--line);border-radius:14px}
+.live .figures:has(a){gap:12px;padding:18px 0}
+.live .figures>a strong{font-variant-numeric:tabular-nums}
+.schoolFooter{margin-top:38px;gap:16px;padding:26px 0 32px}
+.schoolFooter strong{font:740 15px var(--display);color:#19394b}
+.schoolFooter small{display:block;margin-top:5px;font-size:13px}
+.footerLinks{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:14px}
+.compactFooter{margin:0;padding:14px 0 0}
+.compactFooter .footerLinks{font-size:13px;justify-content:center}
+.policy fieldset p{margin:12px 0;font-size:15px;line-height:1.65;color:var(--muted)}
+.live .weekPlot,.live .splitChart{padding:18px 22px}
+.live .teachingStats+.weekPlot{border-top:1px solid var(--line)}
+.plotLabel,.plotColumns,.splitLegend,.splitTrack,.miniTrack{display:flex;gap:6px}
+.plotLabel{justify-content:space-between;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.plotColumns{margin-top:12px;align-items:stretch;background:repeating-linear-gradient(to top,transparent 0 29px,#edf2f5 29px 30px)}
+.plotColumns button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;color:var(--muted);font-size:13px;border-radius:8px;min-height:126px}
+.plotColumns button:is(:hover,[aria-pressed=true]){background:#e6f1f5;color:#133950}
+.plotColumns i,.miniTrack i{background:linear-gradient(#23a497,#09746c);width:min(68%,38px);border-radius:5px 5px 2px 2px;transform-origin:bottom;animation:grow .45s ease}
+.miniTrack{align-items:end;margin-top:10px;gap:3px}
+.miniTrack i{width:10%;max-width:22px}
+.splitChart h3,.live .evidence h3,.brief h3{font:730 16px var(--display);letter-spacing:-.025em}
+.splitTrack{overflow:hidden;background:#edf1f4;border-radius:12px;gap:0;height:12px;margin:16px 0}
+.splitTrack i{transition:width .35s}
+.splitLegend{justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.splitLegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.splitLegend b{margin-left:5px}
+.evidence,.brief{padding:20px;background:#f5f9fa;border-radius:14px;margin:18px 0}
+.live .evidence p,.live .evidence small{font-size:13px;margin:7px 0;line-height:1.5}
+.demandLine{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:10px;margin-top:8px;font-size:13px}
+.demandLine meter{width:100%;height:15px}
+.demandLine meter::-webkit-meter-optimum-value{background:#0c8178}
+.benchmark{padding-top:14px;border-top:1px solid var(--line);margin-top:14px}
+.benchmark strong{display:block;margin-top:6px;font:750 19px var(--display)}
+.live .modelInputs summary{font-size:14px;color:var(--accent);font-weight:550}
+.modelInputs summary:after{content:'+';margin-left:auto}
+.modelInputs[open] summary:after{content:'−'}
+.live .studio .awaiting{text-align:center;padding:24px;background:linear-gradient(#f9fbfc,#e9f4f4);color:#255363}
+.awaiting p{max-width:28ch;font-weight:400}
+.live .brief{background:#fff;margin:0;padding:24px}
+.live .brief p{line-height:1.65;margin-top:12px;color:#244457}
+.brief span{animation:wordIn .18s both}
+.analysisDots{display:flex;gap:8px;margin-bottom:15px}
+.analysisDots i{background:#9eeacc;width:9px;height:9px;border-radius:50%;animation:bounceDot .9s ease-in-out infinite}
+.analysisDots i:nth-child(2){animation-delay:.12s}
+.analysisDots i:nth-child(3){animation-delay:.24s}
+.live .scanning p{color:#d3ede9;padding:10px 24px;font-size:14px}
+@keyframes bounceDot{50%{translate:0 -10px}}
+.live .demandLine{grid-template-columns:minmax(80px,1fr) minmax(30px,1fr) auto;overflow-wrap:anywhere}
+.demandLine meter{min-width:0}
+@keyframes wordIn{from{opacity:0}to{opacity:1}}
+:is(button,a,summary,select,.loginRoles label){transition:scale .14s ease,background-color .2s,box-shadow .2s,color .2s,transform .2s}
+@media(hover:hover){
+  :is(.profile,.quick,.refresh,.inboxButton,.primary,.secondary,.figures>a,.loginRoles label):hover{translate:0 -1px;box-shadow:0 5px 14px #15364718}
+  .schoolFooter button:hover,.live .link:hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+  .live tbody tr:hover{background:#f4faf9}
+}
+:is(button:enabled,a,summary,select,.loginRoles label):active{scale:.968;filter:brightness(.93)}
+.live dialog[open]{animation:dialogIn .19s ease-out}
+@keyframes dialogIn{from{opacity:0;translate:0 8px}}
+@media(max-width:640px){
+ .live .figures>a{padding:11px;min-width:0}
+ .live .figures>a span{font-size:13px;gap:3px}
+ .live .figures>a strong{font-size:20px;overflow-wrap:anywhere}
+ .live .weekPlot,.live .splitChart{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ *{animation:none!important;transition:none!important;scale:none!important}
+}
+.still :is(button,a,summary,select,label){scale:none;translate:none}

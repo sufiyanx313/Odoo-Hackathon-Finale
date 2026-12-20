@@ -5,9 +5,12 @@ import {Brand,useAuth,home,roles,labels} from '../portal/Access'
 import Road from '../features/Road'
 import {Window,Load,LiveContext,useLive,useRead,initials,date,stamp,day,Empty,Field} from './common'
 import {Office,Courses,Enquiries,Learners,Bills} from './Office'
-import {Agenda,Instructor,Personal,Quiz,Licence,Fleet} from './Training'
+import {Agenda,Personal,Quiz,Licence,Fleet} from './Training'
+import {Instructor} from './Teaching'
 import {Reports,Payroll,History,Shift} from './Owner'
 import './live.css'
+import {SchoolFooter} from './SchoolFooter'
+import './finish.css'
 const Studio=lazy(()=>import('../features/bion/Studio'))
 const menus={
   owner:'overview reports enquiries learners schedule licence fees payroll fleet courses shift history',
@@ -59,7 +62,7 @@ function Login(){
       {error&&<div className="fault" role="alert">{error}</div>}
       <button disabled={busy} className="primary">{busy?'Please wait…':signup?'Create account':'Sign in'}<ArrowRight size={18}/></button>
       <button type="button" className="link authToggle" disabled={busy} onClick={()=>switchForm(!signup)}>{signup?'Back to sign in':'Sign up as a learner'}</button>
-    </form></div>
+    </form><SchoolFooter compact/></div>
   </div>
 }
 function Inbox(){
@@ -167,6 +170,7 @@ function SignedIn(){
       {popup==='inbox'&&<Window title="Inbox" close={close}><Inbox/></Window>}
       {notice&&<div role="status" className="toast"><Check size={17}/>{notice}</div>}
     </main>
+    <SchoolFooter/>
   </LiveContext.Provider>
 }
 export default function Live(){

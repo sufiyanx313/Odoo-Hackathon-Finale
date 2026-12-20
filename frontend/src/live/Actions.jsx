@@ -65,31 +65,55 @@ export function Payout({close}){
     {!!rows.length&&<><p>{rows.length} sessions · {rupees(rows.reduce((n,r)=>n+Number(r.payable),0))}</p><Field name="reference" label="Payment reference" required maxLength={120}/></>}
   </Window>
 }
-export function Vehicle({vehicle:v,close}){
+export function Vehicle({vehicle:v,close,onImpact}){
   const q=useRead('/vehicles?vehicle_id='+v.id)
   const [kind,set]=useState('')
   const {api}=useAuth()
   const {refresh,notify}=useLive()
   const breakdown=q.data?.events.find(e=>e.kind==='breakdown'&&!e.resolved_at)
   return <Window title={v.label+' · '+v.plate} wide close={close} submit={kind==='resolve'?'Confirm repair':'Record event'} save={!kind?null:async f=>{
-    if(kind==='resolve')await api.post('/vehicle-events/'+breakdown.id+'/resolve')
-    else await api.post('/vehicle-events',{kind,vehicle_id:v.id,occurred_at:f.when?f.when+':00+05:30':null,due_on:f.due||null,details:f.details||null,amount:f.amount||'0'})
+    if(kind==='resolve'){
+      await api.post('/vehicle-events/'+breakdown.id+'/resolve')
+      onImpact(null)
+    }else{
+      const event=await api.post('/vehicle-events',{kind,vehicle_id:v.id,occurred_at:f.when?f.when+':00+05:30':null,due_on:f.due||null,details:f.details||null,amount:f.amount||'0'})
+      if(kind==='breakdown')onImpact({...event,label:v.label})
+    }
     notify('Vehicle updated');refresh()
   }}>
     <Load q={q}>{data=><>
-      <Field label="Vehicle action" value={kind} onChange={e=>set(e.target.value)} options={[{label:'History',value:''},...[breakdown?'resolve':'breakdown','fine','fuel','service','repair','insurance','puc','registration'].map(value=>({label:value==='resolve'?'Resolve breakdown':words(value),value}))]}/>
+      <Field label="Vehicle action" aria-label="Vehicle action" value={kind} onChange={e=>set(e.target.value)} options={[{label:'History',value:''},...[breakdown?'resolve':'breakdown','fine','fuel','service','repair','insurance','puc','registration'].map(value=>({label:value==='resolve'?'Resolve breakdown':words(value),value}))]}/>
       {kind&&kind!=='resolve'?<>
         <div className="fields"><Field type="datetime-local" name="when" label="Occurred · IST" required={kind==='fine'}/><Field type="date" name="due" label="Due date"/></div>
         <Field type="number" name="amount" label="Cost (₹)" min="0" step="0.01"/><Field label="Details" name="details"/>
-      </>:kind==='resolve'?<p>Return this vehicle to service?</p>:<Table labels={['Event','Date','Amount']} rows={data.events.map(e=>[words(e.kind),date(e.occurred_at),rupees(e.amount)])}/>}
+      </>:kind==='resolve'?<p>Return this vehicle to service?</p>:<div className="eventList">{data.events.length?data.events.map(e=>
+        <div key={e.id} className="eventRow">
+          <div><b>{words(e.kind)}</b><small>{stamp(e.occurred_at)} IST</small></div>
+          <strong>{rupees(e.amount)}</strong>
+          {e.kind==='breakdown'&&<div className="eventState">
+            <span className={e.resolved_at?'badge':'badge openEvent'}>{e.resolved_at?'Resolved':'Open'}</span>
+            {e.resolved_at&&<small>Resolved on {stamp(e.resolved_at)} IST</small>}
+          </div>}
+          {e.details&&<p>{e.details}</p>}
+        </div>):<Empty>No vehicle events yet</Empty>}</div>}
     </>}</Load>
   </Window>
+}
+export function BreakdownImpact({event,close}){
+  const {reassigned,stranded}=event
+  const total=reassigned.length+stranded.length
+  return <Sheet title={event.label+' · Breakdown report'} action={<button className="link" onClick={close}>Dismiss</button>}>
+    <div className="inside"><b>{total} affected {total===1?'booking':'bookings'}</b>
+      <div className="badges"><span>{reassigned.length} reassigned</span><span className={stranded.length?'openEvent':''}>{stranded.length} stranded</span></div>
+      {[...stranded,...reassigned].map(s=><p key={s.slot_id}>#{s.slot_id} · {stamp(s.starts_at)} · {s.vehicle_id===event.vehicle_id?'No replacement':s.vehicle_label}</p>)}
+    </div>
+  </Sheet>
 }
 export function FleetIssues(){
   const [type,set]=useState('stranded')
   const q=useRead('/fleet/'+type)
   return <Sheet title="Exceptions" action={<select value={type} aria-label="Fleet issues" onChange={e=>set(e.target.value)}><option value="stranded">Stranded lessons</option><option value="fines">Fine trace</option></select>}>
-    <Load q={q}>{r=><Table labels={['Vehicle','Time','Details']} rows={r.map(i=>[i.vehicle_label,stamp(i.occurred_at||i.starts_at),type==='fines'?(i.driver_name||'Unknown driver')+' · '+rupees(i.amount):words(i.kind)+' #'+i.slot_id])}/>}</Load>
+    <Load q={q}>{r=><Table empty={type==='stranded'?'All bookings have a vehicle. Reassigned bookings stay on the schedule.':'No fines recorded'} labels={['Vehicle','Time','Details']} rows={r.map(i=>[i.vehicle_label,stamp(i.occurred_at||i.starts_at),type==='fines'?(i.driver_name||'Unknown driver')+' · '+rupees(i.amount):words(i.kind)+' #'+i.slot_id])}/>}</Load>
   </Sheet>
 }
 export function DetailReport(){

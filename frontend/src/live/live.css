@@ -35,6 +35,37 @@
 .live .liveHero p,.live .liveHero h2{position:relative;max-width:65%}
 .live .liveHero a{background:#dcf9e9;color:#103f34;padding:10px 16px;border-radius:9px}
 .live .liveHero a:hover{transform:translateY(-2px);background:white}
+.heroActions,.dayLinks,.eventState{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.heroActions{margin-top:23px}
+.live .heroActions a,.live .heroActions .primary{margin:0;width:auto;min-height:42px;font-size:14px;padding:10px 14px}
+.live .heroActions .primary{background:#fcfffb;color:#103f34}
+.live .heroActions a:last-child{background:#102e2870;color:white;border:1px solid #ffffff60}
+.teachingStats,.skillCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:20px}
+.teachingStats strong,.skillCards strong{display:block;font:700 23px var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:4px}
+.dayLinks{padding:15px 20px;border-top:1px solid var(--line);max-height:145px;overflow:auto}
+.dayLinks button[aria-pressed=true]{background:#145744;color:white}
+.lessonRow .name{margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.lessonRow .badge{margin-right:0;flex-shrink:0}
+.live .lessonRow .secondary{width:auto;padding:8px 12px;flex-shrink:0}
+.live dialog h3{margin:20px 0 10px;font-weight:650}
+.live dialog textarea{min-height:68px;resize:vertical}
+.skillCards{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));padding:0}
+.skillCards button{border:1px solid var(--line);border-radius:12px;text-align:left;padding:14px;overflow-wrap:anywhere;transition:background .2s}
+.skillCards button:is(:hover,[aria-pressed=true]){border-color:#64a490;background:#edf8f1}
+.skillCards small,.teachingStats small,.eventRow small{font-size:13px}
+.skillCards strong,.live .journal p b{color:#125a46}
+.live .journal p{margin-top:10px;line-height:1.55}
+.eventRow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:17px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.eventRow p,.eventState{grid-column:1/-1}
+.live .openEvent{background:#ffebd8;color:#93400d}
+@media(max-width:700px){
+  .teachingStats{grid-template-columns:1fr 1fr;padding:16px}
+  .skillCards{grid-template-columns:1fr 1fr;gap:8px}
+  .skillCards button{padding:10px}
+  .live .heroActions a,.live .heroActions .primary{font-size:13px;padding:8px 10px}
+  .live dialog .fields{grid-template-columns:1fr}
+  .lessonRow{flex-wrap:wrap}
+}
 .live .signOut{margin-top:22px}
 .live .jump{width:100%;text-align:left;padding:17px 22px;gap:14px;border-top:1px solid #ebefed;overflow-wrap:anywhere}
 .live .jump i{width:39px;height:39px;border-radius:13px;background:#e6f5ee;color:#135c47;display:grid;place-items:center;flex:none;font-size:14px;font-weight:600}

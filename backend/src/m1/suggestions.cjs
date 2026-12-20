@@ -45,7 +45,9 @@ course AS (
   SELECT DISTINCT ON(s.learner_id,n.skill) s.learner_id,n.skill,n.score FROM skill_notes n
     JOIN slots s ON s.id=n.slot_id WHERE s.status='completed' ORDER BY s.learner_id,n.skill,s.ends_at DESC
 )
-SELECT c.name,c.price,c.minutes,c.included,c.extra_price,
+SELECT c.name,c.price,c.minutes,c.included,c.extra_price,c.rto_support,
+  (SELECT count(*) FROM enquiries WHERE course_id=c.id AND created_at>=now()-interval '60 days'
+    AND created_at<now()-interval '30 days') previous,
   (SELECT count(*) FROM recent) leads,(SELECT count(joined) FROM recent) converted,
   (SELECT count(*) FROM recent WHERE joined IS NULL AND lost_at IS NULL) waiting,
   (SELECT count(*) FROM enrollments WHERE course_id=c.id AND joined_at>=now()-interval '30 days') enrolled,
@@ -71,8 +73,13 @@ function derive(x){
     result[key]={values,basis,labels}
   }
   suggest('capacity',{fee,lessons,demand,slots},source+'. Open enquiries and non-overlapping car and instructor windows in the next 30 days. Estimate before learner preferences and travel.')
-  suggest('conversion',{fee,leads,rate,target:rate==null?null:Math.min(100,rate+5),places},source+'. Target adds 5 percentage points to the observed rate, capped at 100%.')
-  suggest('pricing',{fee,count,proposed:Math.round(fee*1.05),expected:count,capacity:places},source+'. Test a 5% increase at unchanged demand against available capacity.')
+  const extra=Math.min(demand,places,Math.ceil(leads*.05))
+  const target=leads?Math.ceil(100*(Number(x.converted)+extra)/leads):null
+  suggest('conversion',{fee,leads,rate,target,places},source+'. Target limited by open enquiries and available places. Rates rounded to whole percentages.')
+  result.conversion.counts={current:+x.converted,requested:+x.converted+extra}
+  const hold=fee>x.market?.high || !count || leads<Number(x.previous)
+  const proposed=hold?fee:Math.round(fee*1.05)
+  suggest('pricing',{fee,count,proposed,expected:count,capacity:places},source+(hold?'. Hold the current fee while checking demand and competing packages.':'. Test a 5% increase at unchanged demand against available capacity.'))
   suggest('leakage',{unbilled:+x.extras,charge:rounded(x.charge??x.extra_price),dues:rounded(x.dues??0),recovery:100},
     'Outstanding invoices and unbilled extras across the school. Full recovery is an upper bound. Values rounded to rupees.')
   const gap=Math.max(0,demand-places)
@@ -90,7 +97,12 @@ function derive(x){
   suggest('workload',{a:a?.lessons??null,b:b?.lessons??null,first:rounded(a?.rate),second:rounded(b?.rate)},
     'Tomorrow’s busiest and lightest full morning shifts. The simulation repacks counts into 45-minute slots. It cannot change bookings.',
     {a:a?.name||'Instructor A',b:b?.name||'Instructor B'})
+  result.context={course:x.name,fee,leads,converted:+x.converted,previous:+x.previous,waiting:demand,market:x.market}
   return result
 }
-module.exports=async rows=>derive((await rows(sql))[0])
+module.exports=async rows=>{
+  const [school]=await rows(sql)
+  if(school)school.market=await require('./market.cjs')(school.rto_support)
+  return derive(school)
+}
 module.exports.derive=derive

@@ -1,15 +1,45 @@
-import {Vehicle,FleetIssues,Leave} from './Actions'
-import {useState} from 'react'
+import {Vehicle,FleetIssues,BreakdownImpact,Leave} from './Actions'
+import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ArrowRight,ChevronRight,CalendarDays,BookOpen,Car,ClipboardCheck} from 'lucide-react'
 import {useAuth} from '../portal/Access'
 import {Load,Sheet,Window,Field,Empty,Table,Jump,Export,useRead,useLive,day,date,stamp,clock,words,rupees} from './common'
 import DrivingMap from '../features/DrivingMap'
+import {SplitChart} from './Charts'
 
-export function Booking({enquiry,enrollment,slot,close}){
+export function ScheduleLesson({initialDay}){
+  const [open,toggle]=useState(false)
+  return <><button className="primary" onClick={()=>toggle(true)}><CalendarDays size={16}/>Schedule lesson</button>
+    {open&&<LessonPicker initialDay={initialDay} close={()=>toggle(false)}/>}</>
+}
+function LessonPicker({initialDay,close}){
+  const [search,write]=useState('')
+  const [term,find]=useState('')
+  const [person,pick]=useState(null)
+  const [course,choose]=useState(null)
+  useEffect(()=>{
+    const timer=setTimeout(()=>find(search.trim()),250)
+    return ()=>clearTimeout(timer)
+  },[search])
+  const matches=useRead(!person&&term?'/learners?search='+encodeURIComponent(term):null)
+  const progress=useRead(person?'/learners/'+person.id+'/progress':null)
+  if(course)return <Booking enrollment={course.enrollment_id} initialDay={initialDay} context={person.full_name+' · '+course.course_name} close={close}/>
+  return <Window title="Schedule lesson" close={close}>
+    <Field label="Find learner" type="search" placeholder="Name or phone" value={search} onChange={e=>{write(e.target.value);pick(null)}}/>
+    {!person&&term&&term===search.trim()&&<Load q={matches}>{list=>list.length?list.map(l=>
+      <button type="button" className="jump" key={l.id} onClick={()=>pick(l)}><span>{l.full_name}<small>{l.phone}</small></span><ChevronRight size={16}/></button>
+    ):<Empty>No matching learners</Empty>}</Load>}
+    {person&&<><div className="line"><b>{person.full_name}</b><button type="button" className="link" onClick={()=>pick(null)}>Change</button></div>
+      <Load q={progress}>{p=>p.course_balances.length?p.course_balances.map(b=>
+        <button type="button" className="jump" key={b.enrollment_id} disabled={b.status!=='active'||!b.bookable} onClick={()=>choose(b)}>
+          <span>{b.course_name}<small>{words(b.status)} · {b.bookable} available</small></span><ChevronRight size={16}/>
+        </button>):<Empty>No course enrolments</Empty>}</Load></>}
+  </Window>
+}
+export function Booking({enquiry,enrollment,slot,close,context,initialDay}){
   const {api}=useAuth()
   const {refresh,notify}=useLive()
-  const [when,choose]=useState(day())
+  const [when,choose]=useState(initialDay||day())
   const [start,pick]=useState('')
   const [pair,select]=useState(0)
   const query=new URLSearchParams({date:when,...(enquiry?{enquiry_id:enquiry.id}:{enrollment_id:slot?.enrollment_id||enrollment}),...(slot?{slot_id:slot.id}:{})})
@@ -24,6 +54,7 @@ export function Booking({enquiry,enrollment,slot,close}){
     }catch(e){if(e.status===409){pick('');q.retry()}throw e}
     refresh();notify(slot?'Lesson moved':'Booking confirmed')
   }}>
+    {context&&<p>{context}</p>}
     <Field label="Date" type="date" min={day()} value={when} onChange={e=>{choose(e.target.value);pick('');select(0)}}/>
     {when&&<Load q={q}>{items=>items.length?<div className="times">{items.map(t=><button type="button" aria-pressed={start===t.starts_at} key={t.starts_at} onClick={()=>{pick(t.starts_at);select(0)}}>{clock(t.starts_at)}</button>)}</div>:<Empty>No matching slots on this date</Empty>}</Load>}
     {choices.length>0&&<Field label="Instructor and vehicle" options={choices.map((o,i)=>({value:i,label:o.instructor_name+' · '+o.vehicle_label}))} value={pair} onChange={e=>select(+e.target.value)}/>}
@@ -33,16 +64,21 @@ export function Booking({enquiry,enrollment,slot,close}){
 export function Agenda(){
   const {api,role}=useAuth()
   const {notify,refresh}=useLive()
-  const q=useRead('/workspace/agenda')
+  const [filterDay,filter]=useState('')
+  const q=useRead('/workspace/agenda'+(filterDay?'?date='+filterDay:''))
   const [edit,set]=useState(null)
   const [search,write]=useState('')
   const slot=edit?.slot
   const [leave,open]=useState(false)
   return <div className="flow">
-    {role!=='learner'&&<div className="rowControls"><button className="secondary" onClick={()=>open(true)}>Instructor leave</button></div>}
+    {role!=='learner'&&<div className="rowControls"><ScheduleLesson initialDay={filterDay}/><button className="secondary" onClick={()=>open(true)}>Instructor leave</button></div>}
     {leave&&<Leave close={()=>open(false)}/>}
     <Sheet title="Upcoming bookings" action={role!=='learner'&&<Link className="link" to={'/'+role+'/learners'}>Find learner</Link>}>
-      <div className="inside"><input type="search" aria-label="Filter schedule" placeholder="Filter by name, vehicle or date" onChange={e=>write(e.target.value)}/></div>
+      <div className="inside rowControls">
+        <input type="date" min={day()} aria-label="Booking date" value={filterDay} onChange={e=>filter(e.target.value)}/>
+        {filterDay&&<button className="link" onClick={()=>filter('')}>All dates</button>}
+        <input type="search" aria-label="Filter schedule" placeholder="Name, vehicle or date" onChange={e=>write(e.target.value)}/>
+      </div>
       <Load q={q}>{items=> <Table labels={['Start · IST','Learner','Instructor','Vehicle','Actions']} rows={items.filter(s=>[s.learner_name,s.instructor_name,s.vehicle,stamp(s.starts_at)].join(' ').toLowerCase().includes(search.toLowerCase())).map(s=>[
         stamp(s.starts_at),s.learner_name,s.instructor_name,s.vehicle,s.kind==='lesson'?<div className="inlineActions">
           {Date.parse(s.starts_at)-Date.now()>=10800000&&<button className="link" onClick={()=>set({slot:s,move:true})}>Move</button>}
@@ -55,68 +91,54 @@ export function Agenda(){
     }}><p>{slot.learner_name} · {stamp(slot.starts_at)}</p><p>Cancelling within three hours of the lesson uses one credit.</p></Window>)}
   </div>
 }
-export function Instructor(){
-  const [when,set]=useState(day())
-  const {api}=useAuth()
-  const {notify,refresh}=useLive()
-  const [slot,select]=useState(null)
-  const q=useRead('/slots?date='+when)
-  return <div className="flow">
-    <div className="rowControls"><input aria-label="Teaching date" type="date" value={when} onChange={e=>set(e.target.value||day())}/><button className="secondary" onClick={()=>set(day())}>Today</button><Link className="primary" to="/instructor/learners">Learner records</Link></div>
-    <Load q={q}>{items=>{
-      const completed=items.filter(s=>s.status==='completed')
-      const next=items.find(s=>s.status==='booked'&&Date.parse(s.ends_at)>Date.now())
-      return <><div className="morning liveHero"><DrivingMap/><div className="kicker">Teaching schedule</div>
-        <h2>{next?clock(next.starts_at)+' · '+next.learner_name:completed.length+' of '+items.length+' completed'}</h2>
-        <p>{completed.reduce((n,s)=>n+Number(s.taught_minutes),0)} min taught · {items.length-completed.length} open lessons</p></div>
-        <Sheet title={date(when)}>{!items.length&&<Empty>No assigned lessons on this day</Empty>}
-          {items.map(s=><div className="jump" key={s.id}><b>{clock(s.starts_at)}</b><span><b>{s.learner_name}</b><small>{words(s.kind)} · until {clock(s.ends_at)}</small></span>
-            {s.status==='booked'&&Date.parse(s.ends_at)<=Date.now()?<button className="secondary" onClick={()=>select(s)}>Complete</button>:<span className="badge">{words(s.status)}</span>}
-          </div>)}
-        </Sheet></>
-    }}</Load>
-    {slot&&<Window title={'Lesson · '+slot.learner_name} close={()=>select(null)} submit="Save lesson log" save={async f=>{
-      const skills=['Steering','Reverse parking','Hill start','Balance'].filter(k=>f[k]).map(skill=>({skill,score:+f[skill]}))
-      if(!skills.length)throw Error('Score at least one skill.')
-      const iso=t=>day(slot.starts_at)+'T'+t+':00+05:30'
-      await api.post('/slots/'+slot.id+'/complete',{taught_minutes:+f.minutes,remarks:f.remarks,skill_notes:skills,
-        driving_log:slot.vehicle_id?{started_at:iso(f.start),ended_at:iso(f.end)}:null})
-      refresh();notify('Progress updated')
-    }}>
-      <Field type="number" required name="minutes" min="1" label="Minutes taught" defaultValue={(new Date(slot.ends_at)-new Date(slot.starts_at))/60000}/>
-      {slot.vehicle_id&&<div className="fields"><Field type="time" name="start" required label="Driving start" defaultValue={clock(slot.starts_at)}/><Field type="time" name="end" required label="Driving end" defaultValue={clock(slot.ends_at)}/></div>}
-      <div className="fields">{['Steering','Reverse parking','Hill start','Balance'].map(k=><Field key={k} label={k} name={k} options={[{value:'',label:'Not assessed'},1,2,3,4,5]}/>)}</div>
-      <label>Instructor remarks<textarea name="remarks"/></label>
-    </Window>}
-  </div>
-}
 function Journal({lessons}){
   const [skill,pick]=useState('')
   const options=[...new Set(lessons.flatMap(l=>l.skill_notes.map(n=>n.skill)))]
   const visible=lessons.filter(l=>!skill||l.skill_notes.some(n=>n.skill===skill))
   const scores=visible.map(l=>l.skill_notes.find(n=>n.skill===skill)?.score)
-  const rows=visible.map(l=>[stamp(l.starts_at),l.instructor_name,l.taught_minutes,l.remarks||'',...options.map(k=>l.skill_notes.find(n=>n.skill===k)?.score??'')])
+  const rows=lessons.map(l=>[stamp(l.starts_at),l.instructor_name,l.taught_minutes,l.remarks||'',...options.flatMap(k=>{
+    const n=l.skill_notes.find(n=>n.skill===k)
+    return [n?.score??'',n?.notes||'']
+  })])
   const change=scores[0]-scores.at(-1)
   return <>
-    <h2>Lesson journal</h2>
+    <h2>Skill progress</h2>
+    <div className="skillCards">{options.map(k=>{
+      const history=lessons.flatMap(l=>l.skill_notes.filter(n=>n.skill===k))
+      const latest=history[0].score
+      const diff=latest-history.at(-1).score
+      return <button type="button" key={k} aria-pressed={k===skill} onClick={()=>pick(skill===k?'':k)}>
+        <span>{k}</span><strong>{latest}/5</strong>
+        {history.length>1&&<small>Previous {history[1].score}/5 → Latest {latest}/5</small>}
+        <div className="miniTrack">{history.slice(0,8).reverse().map((n,i)=><i key={i} style={{height:n.score*6}}/>)}</div>
+        <small>{latest>=4?'Strength':latest===3?'Consistent':'Needs practice'} · {history.length===1?'First score':diff===0?'Stable':(diff>0?'+':'')+diff+' since first'}</small>
+      </button>
+    })}</div>
     {!lessons.length?<Empty>No completed lessons yet</Empty>:<div className="rowControls">
       <select className="field" aria-label="Compare skill" value={skill} onChange={e=>pick(e.target.value)}>
         <option value="">All skills</option>{options.map(s=><option key={s}>{s}</option>)}
       </select>
-      <Export name="progress" rows={[[ 'Start (IST)','Instructor','Minutes','Remarks',...options],...rows]}/>
+      <Export name="progress" label="Download progress CSV" rows={[[ 'Start (IST)','Instructor','Minutes','Remarks',...options.flatMap(k=>[k,k+' notes'])],...rows]}/>
     </div>}
     {skill&&<div className="trend">
       <b>{skill} · {scores[0]}/5</b>
       <small>{scores.length===1?'First assessment':(change>0?'+':'')+change+' since first assessment · '+scores.length+' scores'}</small>
-      <div>{scores.slice(0,12).reverse().map((s,i)=><i key={i} style={{height:s*12}} title={s+'/5'}>{s}</i>)}</div>
+      <div>{scores.slice(0,12).reverse().map((s,i,a)=><i key={i} style={{height:s*15}} title={stamp(visible[a.length-1-i].starts_at)+' · '+s+'/5'}>{s}</i>)}</div>
+      <small>{date(visible[Math.min(11,visible.length-1)].starts_at)} – {date(visible[0].starts_at)}</small>
     </div>}
+    <h2>Instructor feedback</h2>
+    {!lessons.length&&<Empty>Feedback appears after your first lesson log.</Empty>}
     {visible.map((l,i)=><details className="journal" key={skill+l.slot_id} open={i===0}><summary>{stamp(l.starts_at)} · {l.instructor_name}<ChevronRight size={15}/></summary>
-      <small>{l.taught_minutes} minutes · {words(l.kind)}</small><p>{l.remarks}</p>
+      <small>{l.taught_minutes} minutes · {words(l.kind)}</small>
+      {l.remarks?.split('\n').map((line,j)=>{
+        const [heading,...text]=line.split(' — ')
+        return <p key={j}>{text.length?<><b>{heading}</b> · {text.join(' — ')}</>:line}</p>
+      })}
       {l.skill_notes.map(s=><div key={s.skill}><div className="marks"><span>{s.skill}</span>{[1,2,3,4,5].map(j=><i key={j} className={j<=s.score?'hit':''}/>)}<b>{s.score}/5</b></div><small>{s.notes}</small></div>)}
     </details>)}
   </>
 }
-export function Progress({id}){
+export function Progress({id,licences}){
   const q=useRead('/learners/'+id+'/progress')
   const {role}=useAuth()
   const [book,set]=useState(null)
@@ -127,7 +149,8 @@ export function Progress({id}){
       {b.included>0&&<><progress value={b.completed} max={b.included}/><div>{b.completed} of {b.included} complete · {b.reserved} reserved · {b.bookable} available</div></>}
       <div className="rowControls">
         {['learner','office','owner'].includes(role)&&b.status==='active'&&b.bookable>0&&<button className="secondary" onClick={()=>set(b.enrollment_id)}>Book lesson</button>}
-        {role!=='instructor'&&/licence/i.test(b.course_name)&&<button className="link" onClick={()=>view(b.enrollment_id)}>Test history</button>}
+        {role!=='instructor'&&(licences?licences.some(c=>c.enrollment_id===b.enrollment_id):/licence/i.test(b.course_name))&&<button className="link" onClick={()=>view(b.enrollment_id)}>Test history</button>}
+        {role==='learner'&&licences?.some(c=>c.enrollment_id===b.enrollment_id&&c.review_due)&&<button className="primary" onClick={()=>view(b.enrollment_id)}>Rate course</button>}
       </div>
     </div>)}
     {p.readiness&&<div className="success">Last quiz · {p.readiness.correct}/{p.readiness.total} · {p.readiness.ready?'Ready':'Keep practising'}</div>}
@@ -152,7 +175,7 @@ export function Personal(){
       {!parent&&<div className="morning liveHero"><DrivingMap/><div className="kicker">Next lesson</div>
         <Load q={sessions}><h2>{next?stamp(next.starts_at):'Plan your next drive'}</h2>{next&&<p>{next.instructor_name} · {next.vehicle}</p>}</Load>
         <Link to="/learner/schedule">My bookings <ArrowRight size={15}/></Link></div>}
-      <div className={parent?'flow':'desk'}><Sheet title={current.full_name}><Progress key={current.learner_id} id={current.learner_id}/></Sheet>
+      <div className={parent?'flow':'desk'}><Sheet title={current.full_name}><Progress key={current.learner_id} id={current.learner_id} licences={current.licences}/></Sheet>
         {!parent&&<Sheet title="Practice and plan"><Jump icon={ClipboardCheck} title="Practice quiz" hint="Check your readiness" to="/learner/quiz"/><Jump icon={CalendarDays} title="Schedule" hint="Move or cancel lessons" to="/learner/schedule"/><Jump icon={BookOpen} title="My invoices" hint="Check outstanding fees" to="/learner/fees"/></Sheet>}
       </div>
     </div>
@@ -201,11 +224,12 @@ function TestHistory({enrollment}){
         {choice?.id===t.id&&<button type="button" className="primary" disabled={busy} onClick={()=>post('/tests/'+t.id+'/result',{result:choice.result})}>Confirm {choice.result}</button>}</div>}
     </div>)}
     {r.review&&<p>{r.review.offered_course_name&&'Next course · '+r.review.offered_course_name}</p>}
+    {r.review?.submitted&&role==='learner'&&<p className="success">Course review submitted</p>}
     {r.review&&!r.review.submitted&&role==='learner'&&<>
       <h2>Rate your course</h2>
       <div className="times">{[1,2,3,4,5].map(n=><button type="button" key={n} aria-pressed={n===stars} onClick={()=>rate(n)}>{n} / 5</button>)}</div>
       <label>Feedback<textarea value={feedback} onChange={e=>write(e.target.value)} maxLength={1000}/></label>
-      <button type="button" disabled={busy||!stars} className="secondary" onClick={()=>post('/reviews',{enrollment_id:enrollment,stars,feedback:feedback.trim()||null})}>Submit review</button>
+      <button type="button" disabled={busy||q.pending||!stars} className="secondary" onClick={()=>post('/reviews',{enrollment_id:enrollment,stars,feedback:feedback.trim()||null})}>Submit review</button>
     </>}
     {error&&<div role="alert" className="fault">{error}</div>}
   </div>}</Load>
@@ -213,6 +237,7 @@ function TestHistory({enrollment}){
 const transition={documents:['ll_applied','application_ref'],ll_applied:['ll_test','ll_test_at'],ll_test:['ll_issued','ll_number','ll_issued'],passed:['dl_issued','dl_number']}
 export function Licence(){
   const q=useRead('/licence-cases')
+  const pending=useRead('/workspace/agenda?view=results')
   const {api}=useAuth()
   const {refresh,notify}=useLive()
   const [stage,filter]=useState('')
@@ -223,6 +248,13 @@ export function Licence(){
   const practice=useRead(edit?.kind==='test'?'/workspace/practice?enrollment='+current.enrollment_id:null)
   const close=()=>select(null)
   return <Load q={q}>{items=><>
+    <Sheet title="Pending results" action={<span className="badge">RTO</span>}>
+      <Load q={pending}>{tests=>tests.length?tests.map(t=>
+        <button className="jump" key={t.id} onClick={()=>select({record:t,kind:'history'})}>
+          <span><b>{t.learner_name}</b><small>{stamp(t.ends_at)} · {t.vehicle}</small></span>
+          <b className="link">Record pass / fail</b><ChevronRight size={16}/>
+        </button>):<Empty>No results due. Tests appear here after their scheduled end time.</Empty>}</Load>
+    </Sheet>
     <div className="rowControls"><select className="field" aria-label="Licence filter" value={stage} onChange={e=>filter(e.target.value)}><option value="">All stages</option><option value="alerts">Expiry alerts ({items.filter(i=>i.expiry_status).length})</option>{[...new Set(items.map(i=>i.stage))].map(s=><option key={s} value={s}>{words(s)}</option>)}</select></div>
     {warning&&<div className="fault">{warning}</div>}
     <Sheet><Table labels={['Learner','Stage','Eligible from','Expiry','Action']} rows={items.filter(i=>!stage||(stage==='alerts'?i.expiry_status:i.stage===stage)).map(i=>[
@@ -246,6 +278,7 @@ export function Licence(){
 export function Fleet(){
   const q=useRead('/workspace/vehicles')
   const [vehicle,pick]=useState(null)
+  const [impact,report]=useState(null)
   const [filter,set]=useState('All')
   const [term,find]=useState('')
   const due=v=>v.due&&v.due<=day(Date.now()+30*86400000)
@@ -255,9 +288,11 @@ export function Fleet(){
       <div className="rowControls"><div className="seg">{['All','Due soon','Inactive'].map(k=><button key={k} aria-pressed={filter===k} onClick={()=>set(k)}>{k}</button>)}</div>
       <input aria-label="Search fleet" type="search" onChange={e=>find(e.target.value)} placeholder="Vehicle or plate"/>
       <Export name="fleet" rows={[['Vehicle','Plate','Active','Next due'],...rows.map(v=>[v.label,v.plate,v.active,v.due])]}/></div>
+      {impact&&<BreakdownImpact event={impact} close={()=>report(null)}/>}
+      <Sheet><SplitChart title="Fleet availability" items={[['Active',items.filter(v=>v.active).length],['Inactive',items.filter(v=>!v.active).length]]}/></Sheet>
       <Sheet><Table labels={['Vehicle','Plate','Status','Bookings','Next due']} rows={rows.map(v=>[<button className="link" onClick={()=>pick(v)}>{v.label}</button>,v.plate,v.active?'Active':'Inactive',v.upcoming,date(v.due)])}/></Sheet>
       <div className="rowControls"/><FleetIssues/>
-      {vehicle&&<Vehicle vehicle={vehicle} close={()=>pick(null)}/>}
+      {vehicle&&<Vehicle vehicle={vehicle} close={()=>pick(null)} onImpact={report}/>}
     </>
   }}</Load>
 }

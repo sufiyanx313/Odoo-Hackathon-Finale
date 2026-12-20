@@ -6,7 +6,8 @@ import {useAuth} from '../portal/Access'
 import {Signature} from '../portal/Intake'
 import DrivingMap from '../features/DrivingMap'
 import {Load,Window,Jump,Sheet,Field,Table,Empty,Export,useRead,useLive,rupees,day,clock,stamp,date,words,initials} from './common'
-import {Booking,Progress} from './Training'
+import {Booking,Progress,ScheduleLesson} from './Training'
+import {WeekChart,SplitChart} from './Charts'
 
 export function Office(){
   const {role}=useAuth()
@@ -18,7 +19,11 @@ export function Office(){
       <div className="kicker"><PhoneCall size={15}/>Today’s priorities</div>
       <Load q={follow}>{items=><h2>{items.length?items.length+' follow-up'+(items.length===1?'':'s')+' due today':'Follow-ups are clear'}</h2>}</Load>
       <Load q={agenda}>{a=><p>{a.length?'Next · '+a[0].learner_name+' · '+stamp(a[0].starts_at):'No upcoming lessons'}</p>}</Load>
-      <Link to={'/'+role+'/enquiries'} state={{create:true}}><Plus size={17}/>New enquiry</Link>
+      <div className="heroActions">
+        <Link to={'/'+role+'/enquiries'} state={{create:true}}><Plus size={17}/>New enquiry</Link>
+        <ScheduleLesson/>
+        <Link to={'/'+role+'/licence'}>Pending results <ArrowUpRight size={16}/></Link>
+      </div>
     </div>
     <Load q={summary}>{s=><div className="figures">{[[s.open,'Open enquiries','enquiries'],[s.active,'Active enrolments','learners'],[s.upcoming,'Upcoming today','schedule'],[rupees(s.dues),'Outstanding','fees']].map(([v,label,to])=>
       <Link key={to} to={'/'+role+'/'+to}><span>{label}<ArrowUpRight size={14}/></span><strong>{v}</strong></Link>)}</div>}</Load>
@@ -27,7 +32,8 @@ export function Office(){
         <Sheet title="Follow-ups" action={<Link className="link" to={'/'+role+'/enquiries'}>All enquiries</Link>}>
           <Load q={follow}>{a=>a.length?a.slice(0,5).map(l=><Link className="jump" key={l.id} to={'/'+role+'/enquiries'} state={{focused:l.id}}><i>{initials(l.learner_name)}</i><span><b>{l.learner_name}</b><small>{l.learner_phone} · {words(l.source)}</small></span><b>{clock(l.follow_up_at)}</b><ChevronRight size={16}/></Link>):<Empty>No follow-ups due today</Empty>}</Load>
         </Sheet>
-        <Sheet title="Enquiries · Last 7 days"><Load q={summary}>{s=><div className="week">{s.activity.map(a=><div key={a.d}><b>{a.total}</b><i style={{height:3+86*a.total/Math.max(1,...s.activity.map(i=>i.total))}}/><small>{new Date(a.d).toLocaleDateString('en-GB',{weekday:'short',timeZone:'Asia/Kolkata'})}</small></div>)}</div>}</Load></Sheet>
+        <Sheet title="Enquiry activity"><Load q={summary}>{s=><WeekChart items={s.activity} unit="enquiries"/>}</Load></Sheet>
+        <Sheet><Load q={summary}>{s=><SplitChart title="Invoice balances" currency items={[['Collected',s.collected],['Outstanding',s.dues]]}/>}</Load></Sheet>
       </section>
       <Sheet title="Shortcuts">
         {role==='owner'&&<Jump icon={ChartNoAxesCombined} to="/owner/reports" title="School performance" hint="Collections, conversion and costs"/>}

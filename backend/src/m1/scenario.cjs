@@ -2,8 +2,14 @@ const {forecast,validate}=require('../bion-engine/growth.cjs')
 const {analyze,recommend}=require('../bion-engine/index.cjs')
 
 // The custom shift is a what-if schedule, never an authorization to move a slot.
-module.exports=function scenario({key,values,thirdSkill}){
+module.exports=function scenario({key,values,thirdSkill,counts}){
   if(key!=='workload'){
+    if(key==='conversion'&&counts){
+      const {current,requested}=counts
+      if(!Number.isInteger(current)||!Number.isInteger(requested)||current<0||
+        requested<current||requested>values.leads)throw RangeError('Invalid enrolment counts')
+      values={...values,counts:{current,requested}}
+    }
     const result=forecast(key,values)
     if(key==='skills'&&thirdSkill==='Balance')result.rows[1][0]=result.rows[1][0].replace('Hill starts','Balance')
     return result

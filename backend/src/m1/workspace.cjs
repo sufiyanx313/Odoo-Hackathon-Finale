@@ -26,16 +26,42 @@ read('/enquiries',staff,rows=>rows(`
     EXISTS (SELECT 1 FROM slots s WHERE s.enquiry_id=e.id AND s.kind='trial' AND s.status<>'cancelled') AS trial
   FROM enquiries e JOIN learners l ON l.id=e.learner_id LEFT JOIN enrollments en ON en.enquiry_id=e.id
   ORDER BY e.created_at DESC LIMIT 500`))
-read('/me',['learner'],async(rows,user)=>(await rows(
-  'SELECT id AS learner_id,full_name FROM learners WHERE user_id=$1',[user.id]))[0] || null)
-read('/agenda',[...staff,'learner'],(rows,user)=>rows(`
+read('/me',['learner','instructor'],async(rows,user)=>{
+  if(user.role==='learner')return (await rows(`
+    SELECT l.id AS learner_id,l.full_name,coalesce((
+      SELECT json_agg(json_build_object('enrollment_id',e.id,'review_due',
+        r.enrollment_id IS NOT NULL AND r.submitted_at IS NULL))
+      FROM enrollments e JOIN licence_cases c ON c.enrollment_id=e.id
+      LEFT JOIN reviews r ON r.enrollment_id=e.id WHERE e.learner_id=l.id
+    ),'[]') AS licences FROM learners l WHERE l.user_id=$1`,[user.id]))[0] || null
+  // Return only the caller's daily totals. No learner details or payroll amounts.
+  return rows(`
+    SELECT (s.starts_at AT TIME ZONE 'Asia/Kolkata')::date::text AS day,
+      count(*) FILTER (WHERE s.status='completed')::int AS completed,
+      coalesce(sum(s.taught_minutes) FILTER (WHERE s.status='completed'),0)::int AS minutes,
+      count(*) FILTER (WHERE s.status='booked' AND s.ends_at<=now())::int AS pending,
+      count(*) FILTER (WHERE s.status='booked' AND s.ends_at>now())::int AS upcoming
+    FROM slots s JOIN instructors i ON i.id=s.instructor_id
+    WHERE i.user_id=$1 AND s.status IN ('booked','completed')
+      AND s.kind IN ('trial','lesson','extra','refresher','theory','simulator')
+    GROUP BY 1 ORDER BY 1`,[user.id])
+})
+read('/agenda',[...staff,'learner'],(rows,user,{view,date})=>{
+  if(view==='results' && staff.includes(user.role))return rows(`
+    SELECT s.id,s.enrollment_id,s.ends_at,l.full_name AS learner_name,v.label AS vehicle
+    FROM slots s JOIN learners l ON l.id=s.learner_id LEFT JOIN vehicles v ON v.id=s.vehicle_id
+    WHERE s.kind='rto' AND s.status='booked' AND s.ends_at<=now()
+    ORDER BY s.ends_at,s.id`)
+  return rows(`
   SELECT s.id,s.learner_id,l.full_name AS learner_name,s.starts_at,s.ends_at,s.kind,s.enrollment_id,
     u.full_name AS instructor_name,v.label AS vehicle,s.pickup_type
   FROM slots s JOIN learners l ON l.id=s.learner_id
   LEFT JOIN instructors i ON i.id=s.instructor_id LEFT JOIN users u ON i.user_id=u.id
   LEFT JOIN vehicles v ON v.id=s.vehicle_id
   WHERE s.status='booked' AND s.ends_at>now() AND ($1::int IS NULL OR l.user_id=$1)
-  ORDER BY s.starts_at LIMIT 250`,[user.role==='learner'?user.id:null]))
+    AND ($2::text IS NULL OR (s.starts_at AT TIME ZONE 'Asia/Kolkata')::date::text=$2)
+  ORDER BY s.starts_at LIMIT CASE WHEN $2::text IS NULL THEN 250 END`,[user.role==='learner'?user.id:null,date||null])
+})
 read('/instructors',staff,rows=>rows('SELECT i.id,u.full_name FROM instructors i JOIN users u ON u.id=i.user_id WHERE u.active ORDER BY u.full_name'))
 read('/extras',staff,rows=>rows('SELECT b.slot_id,b.kind,b.price,l.full_name FROM unbilled_lessons b JOIN enrollments e ON e.id=b.enrollment_id JOIN learners l ON l.id=e.learner_id ORDER BY b.slot_id'))
 read('/bills',[...staff,'learner'],(rows,user)=>rows(`

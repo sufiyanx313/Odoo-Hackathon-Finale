@@ -16,9 +16,9 @@ const models = {
       'Offer '+extra+' course places.'+(demand>seats?' Waitlist '+(demand-seats)+' more until slots open.':' Confirm interest before adding a batch.'),
       [['Available lesson slots',slots],['Full courses that fit',seats],['Slots left after allocation',slots-extra*lessons]])
   },
-  conversion({leads,rate,target,fee,places}) {
-    const current = Math.floor(leads*rate/100)
-    const requested = Math.floor(leads*target/100)
+  conversion({leads,rate,target,fee,places,counts}) {
+    const current = counts?.current ?? Math.floor(leads*rate/100)
+    const requested = counts?.requested ?? Math.floor(leads*target/100)
     const projected = bounded(requested,current+places)
     return change('Monthly course billings',current*fee,projected*fee,
       projected>current?'Prioritise overdue enquiries. The target needs '+(projected-current)+' more enrolments.':

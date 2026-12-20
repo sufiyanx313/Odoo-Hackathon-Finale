@@ -34,9 +34,9 @@ export function Modal({title,children,onSave,close,submit='Save',wide=false}){
 export function Field({label,options,...props}){
   return <label>{label}{options?<select className="field" {...props}>{options.map(o=><option key={o.value??o} value={o.value??o}>{o.label??o}</option>)}</select>:<input {...props}/>}</label>
 }
-export function Export({name,rows}){
+export function Export({name,rows,label='Export CSV'}){
   const csv=rows.map(row=>row.map(x=>'"'+String(x).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
-  return <a className="secondary" href={'data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+csv)} download={'FirstGear-'+name+'.csv'}>Export CSV</a>
+  return <a className="secondary" href={'data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+csv)} download={'FirstGear-'+name+'.csv'}>{label}</a>
 }
 export function Bill({p}){
   const school=p.billed-p.government
