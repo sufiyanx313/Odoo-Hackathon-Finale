@@ -25,7 +25,7 @@ const headings={office:'Front desk',owner:'School overview',learner:'My driving 
 const screens={reports:Reports,shift:Shift,history:History,payroll:Payroll,enquiries:Enquiries,learners:Learners,courses:Courses,schedule:Agenda,fees:Bills,licence:Licence,quiz:Quiz,fleet:Fleet}
 const dashboards={owner:Office,office:Office,learner:Personal,parent:Personal,instructor:Instructor,fleet:Fleet}
 function Login(){
-  const {authenticate,api}=useAuth()
+  const {authenticate,api,sessionNotice}=useAuth()
   const [role,select]=useState('')
   const [signup,register]=useState(false)
   const [phone,setPhone]=useState('')
@@ -61,6 +61,7 @@ function Login(){
       <button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>reveal(!show)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
       {signup&&<label>Confirm password<input required name="confirm" type="password" autoComplete="new-password" placeholder="Repeat password"/></label>}
       {error&&<div className="fault" role="alert">{error}</div>}
+      {!error&&sessionNotice&&<div className="fault" role="status">{sessionNotice}</div>}
       <button disabled={busy} className="primary">{busy?'Please wait…':signup?'Create account':'Sign in'}<ArrowRight size={18}/></button>
       <button type="button" className="link authToggle" disabled={busy} onClick={()=>switchForm(!signup)}>{signup?'Back to sign in':'Sign up as a learner'}</button>
       {!signup&&<Link className="link authToggle" to="/forgot-password">Forgot password?</Link>}
@@ -72,7 +73,7 @@ function Inbox(){
   return <Load q={q}>{items=>items.length?items.map(n=><div key={n.id} className="item"><small>{stamp(n.sent_at)}</small><div>{n.body}</div></div>):<Empty>No messages yet</Empty>}</Load>
 }
 function Preferences({close}){
-  const {user,role,logout,api}=useAuth()
+  const {user,role,logout,api,sessionNotice}=useAuth()
   const [prefs,set]=useState({compact:document.body.classList.contains('compact'),motion:document.body.classList.contains('still')})
   const [create,edit]=useState(false)
   const {notify}=useLive()
@@ -89,6 +90,7 @@ function Preferences({close}){
     <div className="kicker">Display preferences</div>
     {[['compact','Compact tables'],['motion','Reduce motion']].map(([k,label])=><label className="check" key={k}><input type="checkbox" checked={prefs[k]} onChange={e=>change(k,e.target.checked)}/>{label}</label>)}
     {role==='owner'&&<button type="button" className="link" onClick={()=>edit(true)}>Add office account</button>}
+    {sessionNotice&&<p className="fault" role="alert">{sessionNotice}</p>}
     <button type="button" className="secondary signOut" onClick={logout}><LogOut size={16}/>Sign out</button>
   </Window>
 }

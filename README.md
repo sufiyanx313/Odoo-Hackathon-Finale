@@ -25,6 +25,8 @@ Run `npm run build --prefix backend` for the API syntax check, `npm test --prefi
 
 ## Render portfolio deployment
 
+See the [production-readiness report](docs/production-readiness.md) for the implementation, test results, and staging checks.
+
 The release configuration is one [free Render web service](https://render.com/docs/free), [Neon PostgreSQL](https://neon.com/docs/introduction/plans), and optional Resend and private Cloudflare R2. Use synthetic learner records and documents for a public portfolio. Free Render instances can sleep, so the first request and queued email can be delayed. Persistent R2 Standard storage has a free allowance and bills overages. Confirm usage limits before enabling real uploads. Cloudinary supports authenticated assets and signed private downloads, but its delivery settings differ for images, raw files and PDFs. FirstGear uses one private S3-compatible bucket for all document types, with downloads authorized by the school API. [R2 pricing](https://developers.cloudflare.com/r2/pricing/) · [Cloudinary access controls](https://cloudinary.com/documentation/control_access_to_media)
 
 1. On a disposable Neon branch, save a backup and use the **direct owner connection** to run the SQL files with `psql -v ON_ERROR_STOP=1`. For a fresh branch, apply `database/INSTALL.sql` then `database/migrations/18_auth_recovery.sql`. For an existing baseline, run `database/CHECK.sql` and apply only migration 18. Verify the new migration record, four courses and the `firstgear_app` grants. Keep the owner connection out of the Render environment. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)

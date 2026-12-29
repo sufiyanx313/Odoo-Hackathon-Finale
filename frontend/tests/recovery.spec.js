@@ -29,6 +29,10 @@ test('public recovery pages fit the viewport and clear the reset URL',async({pag
   await expect(page.getByRole('status')).toContainText('If this email is eligible')
 
   const token='a'.repeat(43)
+  await page.evaluate(()=>localStorage.setItem('fg:session','expired-selector'))
+  await page.route('**/api/v1/auth/me',route=>route.fulfill({
+    status:401,json:{error:{message:'Authentication required'}},
+  }))
   await page.route('**/api/v1/auth/reset-password',route=>{
     expect(route.request().postDataJSON()).toEqual({token,password:'New test password'})
     return route.fulfill({json:{data:{reset:true}}})

@@ -22,21 +22,25 @@ export const useAuth=()=>useContext(Auth)
 export function AuthProvider({children}){
   const [role,choose]=useState(null)
   const [user,setUser]=useState(null)
+  const [sessionNotice,setSessionNotice]=useState('')
   const live=import.meta.env.VITE_USE_FIXTURES!=='true'
   const key='fg:session'
   const [initial]=useState(()=>live?localStorage.getItem(key)||sessionStorage.getItem(key):null)
   const session=useRef(initial)
   const [restoring,restore]=useState(session.current?'loading':null)
   const navigate=useNavigate()
-  function forget(){
+  function forget(notice=''){
     if(live&&localStorage.getItem(key)===session.current)localStorage.removeItem(key)
     session.current=null
     setUser(null)
     choose(null)
     restore(null)
-    navigate('/',{replace:true})
+    setSessionNotice(notice)
+    if(!['/forgot-password','/reset-password'].includes(window.location.pathname)){
+      navigate('/',{replace:true})
+    }
   }
-  const [api]=useState(()=>createClient(()=>session.current,forget))
+  const [api]=useState(()=>createClient(()=>session.current,()=>forget('Your session has ended. Sign in again.')))
   useEffect(()=>{
     if(!live)return
     // Migrate the previous tab-only selector. The token stays in the HttpOnly cookie.
@@ -56,10 +60,14 @@ export function AuthProvider({children}){
       window.removeEventListener('pageshow',sync)
     }
   },[live])
-  function logout(){
+  async function logout(){
     const id=session.current
-    if(id)api.post('/auth/logout',{}, {headers:{'X-FirstGear-Session':id}}).catch(()=>{})
-    forget()
+    try{
+      if(id)await api.post('/auth/logout',{}, {headers:{'X-FirstGear-Session':id}})
+      if(id===session.current)forget()
+    }catch{
+      setSessionNotice('Sign-out could not be confirmed. Please retry.')
+    }
   }
   useEffect(()=>{
     if(restoring!=='loading')return
@@ -87,6 +95,7 @@ export function AuthProvider({children}){
       localStorage.setItem(key,id)
       session.current=id
       setUser(account)
+      setSessionNotice('')
       login(account.role)
     }catch(error){
       api.post('/auth/logout',{}, {headers}).catch(()=>{})
@@ -96,10 +105,11 @@ export function AuthProvider({children}){
   if(restoring==='loading')return <main className="wrap" role="status">Restoring your session...</main>
   if(restoring==='retry')return <main className="wrap">
     <p role="alert">Could not reach the school service.</p>
+    {sessionNotice&&<p role="alert">{sessionNotice}</p>}
     <button className="primary" onClick={()=>restore('loading')}>Retry</button>
     <button className="secondary" onClick={logout}>Sign out</button>
   </main>
-  return <Auth.Provider value={{role,login,logout,api,user,authenticate}}>{children}</Auth.Provider>
+  return <Auth.Provider value={{role,login,logout,api,user,authenticate,sessionNotice}}>{children}</Auth.Provider>
 }
 export function Brand({to}){
   return <Link className="brand" to={to}><img width="35" height="35" src="/gear.svg" alt=""/>FirstGear</Link>
