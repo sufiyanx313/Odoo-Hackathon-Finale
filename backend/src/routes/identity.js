@@ -1,11 +1,13 @@
 const { randomUUID } = require('node:crypto');
 const express = require('express');
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
 const pool = require('../db/db.cjs');
 const { readForAuth, isConnectionError, profileByPhone, publicProfile } = require('../db/auth-read.cjs');
 const { validPassword, hashPassword } = require('../db/password.cjs');
 const requireAuth = require('../middleware/requireAuth');
+const { createSession, verifySession, lifetimeSeconds } = require('../security/sessions');
+const { requestReset, resetPassword } = require('../security/password-recovery');
+const { increment, keyFor } = require('../security/auth-limits');
 
 const { cookieName, options } = require('../middleware/browserSession');
 const router = express.Router();
@@ -17,6 +19,7 @@ RETURNING id, full_name, phone, role, active;
 `;
 
 const INVALID_CREDENTIALS = { error: { message: 'Invalid phone or password' } };
+const DUMMY_HASH = '$2b$12$Z6mtejDwNHJdEz3dUJPjaulw3m1L39Qr8b1j2.PknyKb11ttfSiWe';
 
 // Self-service creates a fresh learner only. Never claim existing records by phone.
 router.post('/auth/signup',async(req,res)=>{
@@ -44,7 +47,7 @@ router.post('/auth/login', async (req, res) => {
   const { phone, password } = req.body || {};
 
   res.set('Cache-Control', 'no-store');
-  if (typeof phone !== 'string' || !phone.trim() || !validPassword(password)) {
+  if (typeof phone !== 'string' || phone.length > 100 || !phone.trim() || !validPassword(password)) {
     return res.status(400).json({ error: { message: 'Phone and password are required' } });
   }
 
@@ -56,16 +59,19 @@ router.post('/auth/login', async (req, res) => {
 
   let phase = 'database';
   try {
+    if (process.env.APP_ORIGIN) {
+      const budget = await increment(keyFor('login-phone', phone.trim()), 15 * 60 * 1000);
+      if (budget.totalHits > 20) {
+        res.set('Retry-After', String(Math.max(1, Math.ceil((budget.resetTime - Date.now()) / 1000))));
+        return res.status(429).json({ error: { message: 'Too many attempts. Please try again later.' } });
+      }
+    }
     const { rows } = await readForAuth(profileByPhone, [phone.trim()]);
     const user = rows[0];
 
-    if (!user || !user.active || !user.password_hash) {
-      return res.status(401).json(INVALID_CREDENTIALS);
-    }
-
     phase = 'password check';
-    const match = await bcrypt.compare(password, user.password_hash);
-    if (!match) {
+    const match = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH);
+    if (!match || !user?.active || !user.password_hash) {
       return res.status(401).json(INVALID_CREDENTIALS);
     }
 
@@ -74,14 +80,11 @@ router.post('/auth/login', async (req, res) => {
       return res.status(403).json({ error: { message: 'Select the role assigned to this account.' } });
     }
     phase = 'token signing';
-    const token = jwt.sign(
-      { sub: user.id, role: user.role },
-      jwtSecret,
-      { algorithm: 'HS256', expiresIn: '1d' }
-    );
+    const token = await createSession(user);
+    if (!token) return res.status(401).json(INVALID_CREDENTIALS);
 
     if (name) {
-      res.cookie(name, token, { ...options, maxAge: 86400000 });
+      res.cookie(name, token, { ...options, maxAge: lifetimeSeconds * 1000 });
       return res.status(200).json({ data: { user: publicProfile(user) } });
     }
     return res.status(200).json({
@@ -100,11 +103,16 @@ router.post('/auth/login', async (req, res) => {
   }
 });
 
-router.post('/auth/logout', (req, res) => {
+router.post('/auth/logout', async (req, res) => {
   const name = cookieName(req);
+  const session = verifySession(req.headers.authorization);
+  if (session) await pool.query('DELETE FROM public.auth_sessions WHERE id=$1 AND user_id=$2', [session.jti, session.sub]);
   if (name) res.clearCookie(name, options);
   res.status(200).json({ data: { signedOut: true } });
 });
+
+router.post('/auth/forgot-password', requestReset);
+router.post('/auth/reset-password', resetPassword);
 
 // GET /api/v1/auth/me
 router.get('/auth/me', requireAuth, (req, res) => {

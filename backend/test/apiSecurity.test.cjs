@@ -3,6 +3,30 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const apiSecurity = require('../src/middleware/apiSecurity');
 
+test('origin and selector checks protect browser mutations while bearer clients still work', async t => {
+  const app = express();
+  apiSecurity(app);
+  app.post('/api/v1/change', (req, res) => res.json({ authorization: req.headers.authorization, ip: req.ip }));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await require('node:events').once(server, 'listening');
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/v1/change';
+  const id = require('node:crypto').randomUUID();
+  const session = { 'X-FirstGear-Session': id, Cookie: 'fg_' + id + '=test' };
+  const post = headers => fetch(url, { method: 'POST', headers });
+
+  assert.equal((await post({ ...session, Origin: 'https://untrusted.example' })).status, 403);
+  assert.equal((await post({ ...session, Origin: 'null' })).status, 403);
+  assert.equal((await post(session)).status, 403);
+  assert.equal((await post({ ...session, Origin: 'http://localhost:5174', 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  const sameOrigin = await post({ ...session, Origin: 'http://localhost:5174' });
+  assert.equal(sameOrigin.headers.get('access-control-allow-origin'), null);
+  assert.equal((await sameOrigin.json()).authorization, 'Bearer test');
+  assert.deepEqual(await (await post({
+    Authorization: 'Bearer api-client', 'X-Forwarded-For': '192.0.2.1',
+  })).json(), { authorization: 'Bearer api-client', ip: '127.0.0.1' });
+});
+
 test('API headers and independent authentication budgets', async t => {
   const app = express();
   apiSecurity(app);
@@ -40,7 +64,9 @@ test('browser session requires a matching selector and rejects expired tokens', 
     else process.env.JWT_SECRET = saved;
   });
   const id = randomUUID();
-  const expired = jwt.sign({ sub: 1 }, key, { expiresIn: -60 });
+  const expired = jwt.sign({ sub: 1 }, key, {
+    expiresIn: -60, jwtid: randomUUID(), issuer: 'firstgear', audience: 'firstgear-api',
+  });
   function request(selector) {
     const req = { get: () => selector, headers: { cookie: 'fg_' + id + '=' + expired } };
     browserSession(req, {}, () => {});

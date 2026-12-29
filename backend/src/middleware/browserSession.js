@@ -19,7 +19,9 @@ const options = {
   path: '/api/v1',
   httpOnly: true,
   sameSite: 'strict',
-  secure: process.env.SESSION_COOKIE_SECURE !== 'false',
+  secure: process.env.SESSION_COOKIE_SECURE !== 'false' ||
+    !['127.0.0.1', 'localhost', '::1'].includes(process.env.API_HOST || '127.0.0.1') ||
+    Boolean(process.env.RENDER),
 };
 
 module.exports = { browserSession, cookieName, options };

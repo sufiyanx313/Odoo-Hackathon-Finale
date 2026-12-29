@@ -9,7 +9,7 @@ const STAFF_ROLES = new Set(['owner', 'office']);
 const LEARNER_VIEW_ROLES = new Set(['owner', 'office', 'instructor']);
 const ALLOWED_VEHICLE_TYPES = new Set(['car', 'scooter']);
 const ALLOWED_SOURCES = new Set(['call', 'walk_in', 'whatsapp']);
-const ISO_OFFSET_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_OFFSET_REGEX = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:0\d|1[0-5]):[0-5]\d)$/;
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
 const FIND_LEARNERS_STAFF_QUERY = `
@@ -314,11 +314,11 @@ function normalizeOptionalString(value) {
 }
 
 function isValidFollowUpTimestamp(value) {
-  return (
-    typeof value === 'string' &&
-    ISO_OFFSET_REGEX.test(value) &&
-    !Number.isNaN(Date.parse(value))
-  );
+  if (typeof value !== 'string' || !ISO_OFFSET_REGEX.test(value) || value.startsWith('0000')) return false;
+  const localDay = value.slice(0, 10);
+  const day = new Date(localDay + 'T00:00:00Z');
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === localDay &&
+    Number.isFinite(Date.parse(value));
 }
 
 async function safeRollback(client) {
@@ -329,7 +329,7 @@ async function safeRollback(client) {
   }
 }
 
-router.use(requireAuth);
+router.use(['/learners', '/enquiries'], requireAuth);
 
 // GET /api/v1/learners?search=<phone-or-name-prefix>
 router.get('/learners', requireLearnerViewer, async (req, res) => {

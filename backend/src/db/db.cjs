@@ -5,7 +5,7 @@ const { Pool } = websocket ? require('@neondatabase/serverless') : require('pg')
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ...(websocket && { connectionTimeoutMillis: 10_000 }),
+  connectionTimeoutMillis: websocket ? 10000 : 3000,
 });
 
 pool.on('error', (error) => console.error('Idle database connection failed:', error.code || error.name));

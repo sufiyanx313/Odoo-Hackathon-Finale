@@ -30,11 +30,13 @@ const profileTables = `
   LEFT JOIN public.instructors i ON i.user_id=u.id AND u.role='instructor'`;
 
 const profileByPhone = `SELECT ${profileFields},u.password_hash ${profileTables} WHERE u.phone=$1`;
-const profileById = `SELECT ${profileFields} ${profileTables} WHERE u.id=$1`;
+const profileBySession = `SELECT ${profileFields} ${profileTables} WHERE u.id=$1 AND EXISTS (
+  SELECT 1 FROM public.auth_sessions s WHERE s.id=$2 AND s.user_id=u.id AND s.expires_at>now()
+)`;
 
 function publicProfile(user) {
   const { id, phone, full_name, role, learner_id, instructor_id } = user;
   return { id, phone, full_name, role, learner_id, instructor_id };
 }
 
-module.exports = { readForAuth, isConnectionError, profileByPhone, profileById, publicProfile };
+module.exports = { readForAuth, isConnectionError, profileByPhone, profileBySession, publicProfile };
