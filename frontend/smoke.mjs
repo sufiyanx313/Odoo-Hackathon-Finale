@@ -14,7 +14,7 @@ const docker=(...args)=>execFileSync('docker',args,{encoding:'utf8',windowsHide:
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const secret=()=>randomBytes(24).toString('hex')
 const password=secret()
-const sql=[readFileSync('../database/INSTALL.sql','utf8')]
+const sql=['INSTALL.sql','migrations/18_auth_recovery.sql'].map(path=>readFileSync('../database/'+path,'utf8'))
 const container=docker('run','-d','--rm','-p','127.0.0.1::5432','-e','POSTGRES_PASSWORD='+password,'postgres:16')
 assert.match(container,/^[0-9a-f]{64}$/)
 const children=[]

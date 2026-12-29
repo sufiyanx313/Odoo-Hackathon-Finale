@@ -14,8 +14,10 @@ app.get('/api/v1/health', (req, res) => {
 });
 
 app.use('/api/v1', identityRouter);
+app.use(require('../middleware/apiErrors'));
 
 app.listen(port, host, () => {
+  require('../security/password-recovery').startRecoveryWorker();
   console.log(`FirstGear Identity service listening on http://${host}:${port}`);
 });
 

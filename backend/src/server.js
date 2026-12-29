@@ -30,8 +30,11 @@ app.use('/api/v1', require('./routes/licences'));
 app.use('/api/v1', require('./routes/rto'));
 app.use('/api/v1', enquiriesRouter);
 app.use('/api/v1', trialsRouter);
+app.use('/api', (req, res) => res.status(404).json({ error: { message: 'API route not found' } }));
+app.use(require('./middleware/apiErrors'));
 
 app.listen(port, process.env.API_HOST || '127.0.0.1', () => {
+  require('./security/password-recovery').startRecoveryWorker();
   require('./worker/notifier').startNotifier();
   console.log(`FirstGear backend listening on port ${port}`);
 });

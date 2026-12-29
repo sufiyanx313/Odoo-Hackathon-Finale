@@ -25,7 +25,7 @@ try{
  const db='postgres://postgres:'+dbPass+'@127.0.0.1:'+port+'/postgres'
  const pool=new (require('pg').Pool)({connectionString:db})
  for(let i=0;i<40;i++){try{await pool.query('select 1');break}catch{await new Promise(r=>setTimeout(r,500))}}
- for(const path of ['INSTALL.sql','seeds/10_team_seed.sql'])await pool.query(readFileSync('../database/'+path,'utf8'))
+ for(const path of ['INSTALL.sql','migrations/18_auth_recovery.sql','seeds/10_team_seed.sql'])await pool.query(readFileSync('../database/'+path,'utf8'))
  const accounts=[]
  const roles=['owner','office','instructor','learner','parent','fleet']
  for(const [i,role] of roles.entries()){
