@@ -14,6 +14,7 @@ app.get('/api/v1/health', (req, res) => {
 });
 
 app.use('/api/v1', identityRouter);
+app.use('/api', (req, res) => res.status(404).json({ error: { message: 'API route not found' } }));
 app.use(require('../middleware/apiErrors'));
 
 app.listen(port, host, () => {

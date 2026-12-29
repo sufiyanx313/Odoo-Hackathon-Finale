@@ -15,18 +15,25 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const secret=()=>randomBytes(24).toString('hex')
 const password=secret()
 const sql=['INSTALL.sql','migrations/18_auth_recovery.sql'].map(path=>readFileSync('../database/'+path,'utf8'))
-const container=docker('run','-d','--rm','-p','127.0.0.1::5432','-e','POSTGRES_PASSWORD='+password,'postgres:16')
-assert.match(container,/^[0-9a-f]{64}$/)
+const disposable=process.env.FIRSTGEAR_SMOKE_DATABASE_URL
+if(disposable){
+  const url=new URL(disposable)
+  assert.equal(url.hostname,'127.0.0.1')
+  assert.match(url.pathname,/^\/firstgear_test_[a-z0-9_]+$/)
+}
+const container=disposable?null:docker('run','-d','--rm','-p','127.0.0.1::5432','-e','POSTGRES_PASSWORD='+password,'postgres:16')
+if(container)assert.match(container,/^[0-9a-f]{64}$/)
 const children=[]
+const combined=process.env.FIRSTGEAR_SMOKE_COMBINED==='true'
+const apiBase='http://127.0.0.1:'+(combined?'5413':'5410')
 let browser,server,p,pool
 try{
-  const port=Number(docker('port',container,'5432/tcp').split(':').at(-1))
-  assert.ok(port>0)
-  const db='postgres://postgres:'+password+'@127.0.0.1:'+port+'/postgres'
+  const db=disposable||'postgres://postgres:'+password+'@127.0.0.1:'+Number(docker('port',container,'5432/tcp').split(':').at(-1))+'/postgres'
   pool=new (require('pg').Pool)({connectionString:db})
   for(let i=0;i<40;i++){
     try{await pool.query('SELECT 1');break}catch{await wait(500)}
   }
+  assert.equal((await pool.query("SELECT to_regclass('public.users') AS existing")).rows[0].existing,null)
   for(const script of sql)await pool.query(script)
   const roles=['owner','office','learner','parent','instructor','fleet']
   const hash=await require('bcrypt').hash(password,6)
@@ -49,9 +56,22 @@ try{
   `)
   const env={...process.env,API_HOST:'127.0.0.1',SESSION_COOKIE_SECURE:'false',NODE_ENV:'production',RUN_WORKER:'false',JWT_SECRET:secret(),REDIS_URL:'',DATABASE_URL:db,DATABASE_TRANSPORT:'pg',
     ERP_PORT:'5412',IDENTITY_PORT:'5411',GATEWAY_PORT:'5410',UPLOAD_DIR:resolve('test-results/test-documents')}
-  for(const name of ['erp','identity','gateway'])children.push(spawn(process.execPath,['../backend/src/services/'+name+'.js'],{env,stdio:'inherit',windowsHide:true}))
-  server=await createServer({server:{host:'127.0.0.1',port:5413,strictPort:true,proxy:{'/api':{target:'http://127.0.0.1:5410'}}}})
-  await server.listen()
+  if(combined){
+    children.push(spawn(process.execPath,['../backend/src/server.js'],{env:{...env,PORT:'5413',SERVE_FRONTEND:'true'},stdio:'inherit',windowsHide:true}))
+  }else{
+    for(const name of ['erp','identity','gateway'])children.push(spawn(process.execPath,['../backend/src/services/'+name+'.js'],{env,stdio:'inherit',windowsHide:true}))
+    server=await createServer({server:{host:'127.0.0.1',port:5413,strictPort:true,proxy:{'/api':{target:apiBase}}}})
+    await server.listen()
+  }
+  let healthy=false
+  for(let i=0;i<30&&!healthy;i++){
+    try{healthy=(await fetch(apiBase+'/api/v1/'+(combined?'ready':'health'))).ok}catch{}
+    if(!healthy)await wait(300)
+  }
+  assert(healthy,'FirstGear did not become ready')
+  const missing=await fetch(apiBase+'/api/v1/missing')
+  assert.equal(missing.status,404)
+  assert.match(missing.headers.get('content-type'),/application\/json/)
   browser=await chromium.launch({channel:'chrome'})
   const context=await browser.newContext({viewport:{width:1280,height:900}})
   p=await context.newPage()
@@ -69,6 +89,10 @@ try{
     await p.screenshot({path:'test-results/live-'+name+'.png',fullPage:true,animations:'disabled'})
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow on '+name)
   }
+  const apiStatus=path=>p.evaluate(async url=>{
+    const response=await fetch(url,{headers:{'X-FirstGear-Session':localStorage.getItem('fg:session')}})
+    return response.status
+  },'/api/v1'+path)
   async function login(role){
     await p.goto('http://127.0.0.1:5413/')
     await p.locator('.live .portal, .accountLogin').first().waitFor()
@@ -90,6 +114,19 @@ try{
     await p.locator('.live .portal').waitFor()
     assert.equal(new URL(p.url()).pathname,'/'+role+'/overview')
     await p.waitForFunction(()=>!document.querySelector('.skeleton'))
+    for(const width of [320,375,430,768,1024,1440]){
+      await p.setViewportSize({width,height:900})
+      await p.evaluate(()=>document.fonts.ready)
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),role+' dashboard overflow at '+width)
+      if(width===320&&await p.getByRole('button',{name:'Open navigation'}).isVisible()){
+        await btn('Open navigation')
+        await expect(p.getByRole('dialog',{name:'Navigation'})).toBeVisible()
+        await p.keyboard.press('Escape')
+        await expect(p.getByRole('dialog',{name:'Navigation'})).toBeHidden()
+        await expect(p.getByRole('button',{name:'Open navigation'})).toBeFocused()
+      }
+    }
+    await p.setViewportSize({width:1280,height:900})
     console.log('Signed in and refreshed',role)
   }
   await p.goto('http://127.0.0.1:5413/')
@@ -128,10 +165,12 @@ try{
   assert.deepEqual(lookups,['9000000123'])
   await btn('View timeline')
   await see('Enquiry · #2')
+  await expect(label('Find learner')).toHaveValue('Maya Kapoor')
   await link('Learners')
-  await label('Find learner').fill('')
+  await expect(label('Find learner')).toHaveValue('')
   lookups.length=0
-  await label('Find learner').pressSequentially('Maya',{delay:35})
+  for(const prefix of ['M','Ma','May','Maya'])await label('Find learner').fill(prefix)
+  await expect(label('Find learner')).toHaveValue('Maya')
   await p.locator('button.jump').filter({hasText:'Maya Kapoor'}).click()
   await see('Enquiry · #2')
   assert.deepEqual(lookups,['Maya'])
@@ -146,6 +185,18 @@ try{
   await see('Course invoice')
   await expect(dialog).toContainText('₹11,000')
   await btn('Close',dialog)
+  const {rows:[document]}=await pool.query('SELECT id, learner_id FROM documents ORDER BY id LIMIT 1')
+  const downloadPath='/api/v1/learners/'+document.learner_id+'/documents/'+document.id
+  const file=await p.evaluate(async path=>{
+    const response=await fetch(path,{headers:{'X-FirstGear-Session':localStorage.getItem('fg:session')}})
+    return {status:response.status, disposition:response.headers.get('Content-Disposition'),
+      cache:response.headers.get('Cache-Control'), size:(await response.arrayBuffer()).byteLength}
+  },downloadPath)
+  assert.equal(file.status,200)
+  assert.match(file.disposition,/attachment/)
+  assert.equal(file.cache,'private, no-store')
+  assert(file.size>0)
+  assert.equal((await fetch(apiBase+downloadPath)).status,401)
   await link('Fees')
   await p.locator('tbody button.link').first().click()
   await label('Amount received').fill('500')
@@ -202,6 +253,7 @@ try{
   await see('0h 45m')
   await shot('instructor')
   await login('parent')
+  assert.equal(await apiStatus('/learners/'+document.learner_id+'/progress'),403)
   await see('Good mirror checks')
   await label('Compare skill').selectOption('Steering')
   await see('First assessment')
@@ -209,6 +261,8 @@ try{
   await btn('My account')
   await btn('Sign out')
   await login('learner')
+  assert.equal(await apiStatus('/learners/'+document.learner_id+'/progress'),403)
+  assert.equal(await apiStatus(downloadPath.slice('/api/v1'.length)),403)
   await see('Good mirror checks')
   await expect(p.locator('.journal').first()).toContainText('Check blind spots')
   const report=await p.getByRole('link',{name:'Download progress CSV'}).getAttribute('href')
@@ -335,7 +389,7 @@ try{
   await expect(p.getByRole('button',{name:'Rate course'})).toHaveCount(0)
   console.log('Office scheduling, breakdown, RTO result and learner review OK')
   assert.deepEqual(errors,[])
-  console.log('FirstGear gateway and browser smoke passed')
+  console.log('FirstGear '+(combined?'combined server':'gateway')+' and browser smoke passed')
 }catch(error){
   if(p){console.log((await p.locator('body').innerText()).slice(-450));await p.screenshot({path:'test-results/live-error.png'})}
   console.error(error.message.slice(0,650),error.stack?.split('\n').filter(l=>l.includes('smoke.mjs')).at(-1))
@@ -344,5 +398,5 @@ try{
   await browser?.close();await server?.close()
   for(const c of children)c.kill()
   await pool?.end()
-  docker('stop','-t','1',container)
+  if(container)docker('stop','-t','1',container)
 }

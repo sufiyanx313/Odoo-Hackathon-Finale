@@ -7,3 +7,5 @@ backend/uploads/
 *.log
 .DS_Store
 .vscode/
+playwright-report/
+test-results/
