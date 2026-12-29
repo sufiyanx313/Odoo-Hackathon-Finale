@@ -1,14 +1,15 @@
 const { randomUUID } = require('node:crypto');
-const fs = require('node:fs/promises');
 const path = require('node:path');
+const { pipeline } = require('node:stream/promises');
 const express = require('express');
 const multer = require('multer');
 const pool = require('../db/db.cjs');
 const requireAuth = require('../middleware/requireAuth');
 const { createInvoice, addSchoolCharge } = require('../db/invoices.cjs');
+const { configuredStorage } = require('../services/document-storage');
 
 const router = express.Router();
-const uploadDir = path.resolve(__dirname, '../..', process.env.UPLOAD_DIR || 'uploads');
+const storage = configuredStorage();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1, fieldSize: 64 },
@@ -58,6 +59,9 @@ function fileFormat(buffer) {
 }
 
 router.post('/learners/:id/documents', requireAuth, staffOnly, upload, async (req, res) => {
+  if (process.env.RENDER && !process.env.DOCUMENT_S3_BUCKET) {
+    reject(503, 'DOCUMENT_STORAGE_UNAVAILABLE', 'Persistent document storage is not configured');
+  }
   const { kind } = req.body || {};
   if (!validId(req.params.id) || ![...requiredDocuments, 'signed_form'].includes(kind) || !req.file) {
     reject(400, 'INVALID_DOCUMENT', 'Provide a learner ID, document kind and file');
@@ -67,15 +71,13 @@ router.post('/learners/:id/documents', requireAuth, staffOnly, upload, async (re
     reject(400, 'INVALID_FORMAT', 'Use JPEG or PNG for photos. Other documents also accept PDF.');
   }
   const storageKey = randomUUID() + '.' + format;
-  const filename = path.join(uploadDir, storageKey);
-  let written = false;
+  let uploadStarted = false;
   try {
     const document = await transaction(req, res, async (client) => {
       const learner = await client.query('SELECT id FROM public.learners WHERE id=$1 FOR UPDATE', [req.params.id]);
       if (!learner.rowCount) reject(404, 'NOT_FOUND', 'Learner not found');
-      await fs.mkdir(uploadDir, { recursive: true, mode: 0o700 });
-      await fs.writeFile(filename, req.file.buffer, { flag: 'wx', mode: 0o600 });
-      written = true;
+      uploadStarted = true;
+      await storage.put(storageKey, req.file.buffer);
       const { rows } = await client.query(`
         INSERT INTO public.documents (learner_id, kind, storage_key)
         VALUES ($1, $2, $3) RETURNING id, learner_id, kind, uploaded_at`,
@@ -84,13 +86,13 @@ router.post('/learners/:id/documents', requireAuth, staffOnly, upload, async (re
     });
     res.status(201).json({ data: document });
   } catch (error) {
-    if (written) {
+    if (uploadStarted && error.code !== 'EEXIST' && error.$metadata?.httpStatusCode !== 412) {
       // An interrupted COMMIT can have succeeded. Keep the file if its status is uncertain.
       try {
         const stored = await pool.query('SELECT id FROM public.documents WHERE storage_key=$1', [storageKey]);
-        if (!stored.rowCount) await fs.unlink(filename);
-      } catch {
-        console.error('Document cleanup needs review');
+        if (!stored.rowCount) await storage.remove(storageKey);
+      } catch (cleanupError) {
+        if (cleanupError.code !== 'ENOENT') console.error('Document cleanup needs review');
       }
     }
     throw error;
@@ -106,7 +108,10 @@ router.get('/learners/:id/documents/:documentId', requireAuth, staffOnly, async 
     reject(404, 'NOT_FOUND', 'Document unavailable');
   }
   res.set('Cache-Control', 'private, no-store');
-  res.download(doc.storage_key, 'document' + path.extname(doc.storage_key), { root: uploadDir });
+  const { stream, size } = await storage.open(doc.storage_key);
+  res.attachment('document' + path.extname(doc.storage_key));
+  if (Number.isSafeInteger(size)) res.set('Content-Length', String(size));
+  await pipeline(stream, res);
 });
 
 async function createBill(client, enrollment, course, fee) {

@@ -102,4 +102,11 @@ test('recovery survives leases, prevents reuse and revokes sessions', { skip: !d
   const expired = new URLSearchParams(new URL(mails.at(-1).link).hash.slice(1)).get('token');
   await pool.query("UPDATE auth_reset_requests SET expires_at=now()-interval '1 second' WHERE id=$1", [mails.at(-1).id]);
   assert.equal((await call('reset-password', { token: expired, password })).status, 400);
+
+  for (let attempt = 1; attempt <= 11; attempt++) {
+    const response = await call('forgot-password', { email: 'rate-test@example.test' }, {
+      'X-Forwarded-For': '192.0.2.' + attempt + ', 198.51.100.9',
+    });
+    assert.equal(response.status, attempt <= 10 ? 202 : 429);
+  }
 });

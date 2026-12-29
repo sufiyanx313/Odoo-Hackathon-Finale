@@ -64,7 +64,9 @@ test('browser session requires a matching selector and rejects expired tokens', 
     else process.env.JWT_SECRET = saved;
   });
   const id = randomUUID();
-  const expired = jwt.sign({ sub: 1 }, key, { expiresIn: -60 });
+  const expired = jwt.sign({ sub: 1 }, key, {
+    expiresIn: -60, jwtid: randomUUID(), issuer: 'firstgear', audience: 'firstgear-api',
+  });
   function request(selector) {
     const req = { get: () => selector, headers: { cookie: 'fg_' + id + '=' + expired } };
     browserSession(req, {}, () => {});
